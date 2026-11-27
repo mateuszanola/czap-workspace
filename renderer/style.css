@@ -84,9 +84,10 @@ footer {
   grid-area: base; display: flex; align-items: center; gap: 6px; padding: 0 12px;
   background: var(--painel); border-top: 1px solid var(--borda);
 }
-footer button { padding: 4px 10px; font-size: 13px; }
+footer button { padding: 4px 10px; font-size: 13px; white-space: nowrap; flex-shrink: 0; }
 .espaco { flex: 1; }
-.pasta-atual { color: var(--suave); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+.pasta-atual { color: var(--suave); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex-shrink: 1; }
+footer { overflow: hidden; }
 
 /* Janelas de dialogo */
 dialog {

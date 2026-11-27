@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, clipboard, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, clipboard, shell, Menu, screen } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -131,8 +131,9 @@ function limparDepoisDeSair() {
 
 // ---- Janelas ----
 function criarJanela() {
+  const area = screen.getPrimaryDisplay().workAreaSize;
   const win = new BrowserWindow({
-    width: 1280, height: 820, minWidth: 820, minHeight: 520,
+    width: Math.min(1280, area.width), height: Math.min(820, area.height), minWidth: 960, minHeight: 560,
     title: 'CZAP Workspace', backgroundColor: '#121212', show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
