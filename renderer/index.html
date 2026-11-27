@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>CZAP Workspace</title>
+  <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="CZAP Engenharia" class="logo">
+    <nav id="abas"></nav>
+    <button id="nova-aba" class="icone" title="Nova conversa (Ctrl+T)">+</button>
+    <label class="modelo" title="Modelo usado nesta conversa">
+      Modelo
+      <select id="modelo">
+        <option value="haiku">Haiku · rápido e econômico</option>
+        <option value="sonnet">Sonnet · equilibrado</option>
+        <option value="opus">Opus · mais potente, gasta mais</option>
+      </select>
+    </label>
+  </header>
+
+  <aside>
+    <h2>Atalhos</h2>
+    <div id="atalhos"></div>
+    <div class="rodape-lateral">
+      <button id="abrir-pasta">📁 Abrir pasta de trabalho</button>
+      <button id="btn-config">⚙️ Configurações</button>
+      <button id="btn-limpeza">🧹 Limpeza</button>
+    </div>
+  </aside>
+
+  <main id="terminais">
+    <div id="vazio" class="vazio" hidden>
+      <p>Nenhuma conversa aberta.</p>
+      <button class="primario" id="vazio-nova">Nova conversa</button>
+    </div>
+  </main>
+
+  <footer>
+    <button data-acao="parar" title="Interrompe o que o Claude está fazendo (Esc)">■ Parar</button>
+    <button data-acao="nova" title="Começa do zero nesta aba e libera memória (economiza tokens)">↺ Nova conversa</button>
+    <button data-acao="resumir" title="Resume a conversa para gastar menos tokens daqui para frente">⇣ Resumir conversa</button>
+    <button data-acao="retomar" title="Volta para uma conversa anterior">⏎ Retomar anterior</button>
+    <span class="espaco"></span>
+    <span id="pasta-atual" class="pasta-atual"></span>
+    <button data-acao="menor" title="Diminuir letra (Ctrl -)">A−</button>
+    <button data-acao="maior" title="Aumentar letra (Ctrl +)">A+</button>
+  </footer>
+
+  <!-- Boas-vindas -->
+  <dialog id="dlg-boas-vindas">
+    <img src="logo.png" alt="" class="logo-grande">
+    <h1>Bem-vinda ao CZAP Workspace</h1>
+    <p>Escolha a pasta onde ficam os seus trabalhos. O Claude vai abrir sempre nela e consegue acessar todas as subpastas.</p>
+    <button class="primario" id="bv-escolher">Escolher pasta de trabalho</button>
+  </dialog>
+
+  <!-- Configuracoes -->
+  <dialog id="dlg-config">
+    <h1>Configurações</h1>
+    <section>
+      <h3>Geral</h3>
+      <div class="campo">
+        <span>Pasta de trabalho</span>
+        <div class="linha"><code id="cfg-pasta"></code><button id="cfg-trocar-pasta">Alterar…</button></div>
+      </div>
+      <label class="campo"><span>Modelo para conversas novas</span>
+        <select id="cfg-modelo">
+          <option value="haiku">Haiku · rápido e econômico</option>
+          <option value="sonnet">Sonnet · equilibrado (recomendado)</option>
+          <option value="opus">Opus · mais potente, gasta mais</option>
+        </select>
+      </label>
+      <label class="campo"><span>Tamanho da letra</span><input id="cfg-fonte" type="number" min="10" max="28"></label>
+      <label class="check"><input id="cfg-apagar" type="checkbox"> Apagar o histórico de conversas ao fechar o programa</label>
+      <p class="dica">Os arquivos temporários e o cache são sempre apagados ao fechar. Com o histórico mantido, “Retomar anterior” funciona mesmo depois de reabrir o programa.</p>
+    </section>
+    <section>
+      <h3>Atalhos</h3>
+      <p class="dica">Escreva o pedido como faria no chat. Use <code>{arquivo}</code> onde entra um arquivo: o programa vai pedir para você escolher qual.</p>
+      <div id="cfg-atalhos"></div>
+      <div class="linha">
+        <button id="cfg-novo-atalho">+ Novo atalho</button>
+        <button id="cfg-restaurar">Restaurar atalhos originais</button>
+      </div>
+    </section>
+    <div class="acoes">
+      <button id="cfg-cancelar">Cancelar</button>
+      <button class="primario" id="cfg-salvar">Salvar</button>
+    </div>
+  </dialog>
+
+  <!-- Limpeza -->
+  <dialog id="dlg-limpeza">
+    <h1>Limpeza</h1>
+    <p class="dica">Ao fechar o programa, o cache e os temporários já são apagados sozinhos. Use aqui se quiser limpar agora.</p>
+    <label class="check"><input type="checkbox" value="app" checked> Cache do programa <b data-tam="app"></b></label>
+    <label class="check"><input type="checkbox" value="temporarios" checked> Arquivos temporários do Claude <b data-tam="temporarios"></b></label>
+    <label class="check"><input type="checkbox" value="conversas"> Histórico de conversas <b data-tam="conversas"></b></label>
+    <p class="aviso">As conversas abertas serão encerradas. Suas skills, configurações, login e arquivos de trabalho não são tocados.</p>
+    <div class="acoes">
+      <button id="lp-cancelar">Cancelar</button>
+      <button class="primario" id="lp-limpar">Limpar agora</button>
+    </div>
+  </dialog>
+
+  <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

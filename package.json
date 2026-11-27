@@ -1,0 +1,59 @@
+{
+  "name": "czap-workspace",
+  "productName": "CZAP Workspace",
+  "version": "1.0.0",
+  "description": "Ambiente de trabalho com Claude Code da CZAP Engenharia",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node nucleo.test.js",
+    "smoke": "node smoke.js",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "br.com.czap.workspace",
+    "productName": "CZAP Workspace",
+    "npmRebuild": false,
+    "asarUnpack": [
+      "node_modules/node-pty/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources",
+        "to": "."
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "nucleo.js",
+      "renderer/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CZAP Workspace",
+      "runAfterFinish": true
+    }
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "node-pty": "1.1.0"
+  },
+  "devDependencies": {
+    "electron": "44.11.3",
+    "electron-builder": "26.17.0"
+  },
+  "allowScripts": {
+    "node-pty@1.1.0": true,
+    "electron@44.11.3": true
+  }
+}

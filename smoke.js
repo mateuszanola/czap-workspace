@@ -1,0 +1,56 @@
+// Teste de ponta a ponta: abre o app de verdade, roda um terminal com comando falso,
+// tira um print, fecha e confere a limpeza. Nunca toca no ~/.claude real nem chama o Claude.
+// Uso: node smoke.js                      (modo desenvolvimento)
+//      node smoke.js "caminho\\do\\app.exe" (app empacotado)
+const assert = require('assert');
+const { spawnSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'czap-smoke-'));
+const userData = path.join(raiz, 'userData');
+const claude = path.join(raiz, '.claude');
+const trabalho = path.join(raiz, 'Trabalhos');
+const png = path.join(__dirname, 'smoke.png');
+const criar = (p) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, 'x'); };
+
+fs.mkdirSync(trabalho, { recursive: true });
+fs.mkdirSync(userData, { recursive: true });
+fs.writeFileSync(path.join(userData, 'config.json'), JSON.stringify({ pastaMae: trabalho }));
+const skill = path.join(claude, 'skills', 'skm-powertools-helper', 'SKILL.md');
+const memoria = path.join(claude, 'projects', 'x', 'memory', 'MEMORY.md');
+const temp = path.join(claude, 'shell-snapshots', 's.sh');
+const conversa = path.join(claude, 'projects', 'x', 'abc.jsonl');
+[skill, memoria, temp, conversa].forEach(criar);
+fs.rmSync(png, { force: true });
+
+const win = process.platform === 'win32';
+const exe = process.argv[2] || require('electron');
+const args = process.argv[2] ? [] : ['.'];
+const r = spawnSync(exe, args, {
+  cwd: __dirname, encoding: 'utf8', timeout: 60000,
+  env: {
+    ...process.env,
+    CZAP_SMOKE: png,
+    CZAP_SMOKE_USERDATA: userData,
+    CLAUDE_CONFIG_DIR: claude,
+    CZAP_CMD: win
+      ? "Write-Output CZAP_OK; $x = Read-Host; Write-Output ('GOT_' + $x); Start-Sleep 30"
+      : 'echo CZAP_OK; read x; echo GOT_$x; sleep 30',
+  },
+});
+console.log(r.stdout, r.stderr);
+
+assert.ok(r.stdout.includes('SMOKE_PTY_OK'), 'o terminal nao respondeu');
+for (const p of ['', '-config', '-limpeza']) assert.ok(fs.statSync(png.replace(/\.png$/, `${p}.png`)).size > 5000, `print${p} vazio`);
+assert.ok(fs.existsSync(skill), 'apagou skill');
+assert.ok(fs.existsSync(memoria), 'apagou memoria');
+assert.ok(fs.existsSync(path.join(userData, 'config.json')), 'apagou configuracao');
+assert.ok(!fs.existsSync(temp), 'nao apagou temporario do Claude');
+assert.ok(!fs.existsSync(conversa), 'nao apagou historico de conversa');
+const sobras = fs.readdirSync(userData).filter((f) => f !== 'config.json');
+console.log(`sobras no cache do app (apagadas na proxima abertura): ${sobras.join(', ') || 'nenhuma'}`);
+
+fs.rmSync(raiz, { recursive: true, force: true, maxRetries: 3 });
+console.log('SMOKE: tudo certo. Print em', png);
