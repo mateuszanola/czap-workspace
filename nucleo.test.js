@@ -19,6 +19,8 @@ const manter = [
   path.join(claude, 'plugins', 'cache', 'x.json'),
   path.join(claude, 'projects', 'C--Trabalhos', 'memory', 'MEMORY.md'),
   path.join(userData, 'config.json'),
+  path.join(userData, 'SingletonLock'),
+  path.join(userData, 'lockfile'),
 ];
 // O que deve ser apagado
 const temp = [path.join(claude, 'shell-snapshots', 's.sh'), path.join(claude, 'todos', 't.json'), path.join(claude, 'file-history', 'a', 'b')];

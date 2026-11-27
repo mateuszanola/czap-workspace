@@ -49,7 +49,7 @@ assert.ok(fs.existsSync(memoria), 'apagou memoria');
 assert.ok(fs.existsSync(path.join(userData, 'config.json')), 'apagou configuracao');
 assert.ok(!fs.existsSync(temp), 'nao apagou temporario do Claude');
 assert.ok(!fs.existsSync(conversa), 'nao apagou historico de conversa');
-const sobras = fs.readdirSync(userData).filter((f) => f !== 'config.json');
+const sobras = fs.readdirSync(userData).filter((f) => !/^(config\.json|Singleton.*|lockfile)$/.test(f));
 console.log(`sobras no cache do app (apagadas na proxima abertura): ${sobras.join(', ') || 'nenhuma'}`);
 
 fs.rmSync(raiz, { recursive: true, force: true, maxRetries: 3 });

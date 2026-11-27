@@ -21,7 +21,8 @@ function novaAba(modelo = cfg.modelo) {
   $('#terminais').appendChild(el);
   const term = new Terminal({
     fontFamily: '"Cascadia Mono", Consolas, Menlo, monospace', fontSize: cfg.fonte,
-    cursorBlink: true, theme: TEMA, scrollback: 5000, allowTransparency: false,
+    cursorBlink: true, theme: TEMA, scrollback: 5000,
+    ...(api.plataforma === 'win32' && { windowsPty: { backend: 'conpty' } }),
   });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);

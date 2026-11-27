@@ -134,9 +134,14 @@ function criarJanela() {
   return win;
 }
 
+// Um so programa aberto: clicar no atalho de novo abre outra janela nele.
+const unico = SMOKE || app.requestSingleInstanceLock();
+if (!unico) app.quit();
+app.on('second-instance', () => criarJanela());
+
 let saindo = false;
 app.on('before-quit', (e) => {
-  if (saindo) return;
+  if (saindo || !unico) return;
   saindo = true;
   e.preventDefault();
   matar();
@@ -146,6 +151,7 @@ app.on('before-quit', (e) => {
 app.on('window-all-closed', () => app.quit());
 
 app.whenReady().then(() => {
+  if (!unico) return;
   // Sobras da ultima vez (arquivos que estavam presos ao fechar).
   nucleo.apagar(grupos().app);
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null);

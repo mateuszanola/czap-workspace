@@ -11,6 +11,8 @@ const TEMP_CLAUDE = [
   'todos', 'statsig', 'telemetry', 'tmp', 'file-history',
 ];
 
+const MANTER_APP = /^(config\.json|Singleton.*|lockfile)$/;
+
 function listar(dir) {
   try { return fs.readdirSync(dir); } catch { return []; }
 }
@@ -25,7 +27,8 @@ function alvos(claudeDir, userData) {
     }
   }
   return {
-    app: listar(userData).filter((f) => f !== 'config.json').map((f) => path.join(userData, f)),
+    // config.json = preferencias; Singleton*/lockfile = trava de "um programa aberto so".
+    app: listar(userData).filter((f) => !MANTER_APP.test(f)).map((f) => path.join(userData, f)),
     temporarios: TEMP_CLAUDE.map((d) => path.join(claudeDir, d)),
     conversas,
   };
