@@ -2,109 +2,174 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
   <title>CZAP Workspace</title>
   <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
+<!--
+THESIS: O app e a frente de um rele de protecao. Recusa o padrao "chat de IA escuro com acento neon".
+OWN-WORLD: chapa cinza clara (RAL 7035) com legendas gravadas em Barlow Semi Condensed; display escuro embutido em moldura; LEDs IEC 60073 (verde trabalhando, ambar precisa de voce, apagado encerrada); teclas programaveis F1-F8 com etiqueta; laranja CZAP reservado so para "precisa de voce".
+STORY: ela ve num relance o estado de cada conversa pelos LEDs, aperta uma tecla ou escreve na caixa, e responde as permissoes numa faixa ambar unica.
+FIRST VIEWPORT: placa de identificacao no topo; coluna esquerda de conversas com LED e estado em palavras; centro com display do Claude, faixa de decisao e caixa de mensagem; coluna direita de teclas F1-F8.
+FORM: Frente de Rele, candidato 4 da lista; seed 81627f3b. Raises: faixa de decisao (sinalizacao amarela), cor reservada (orientacao), sem moldura decorativa (metro), linha viva de estado (split-flap).
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+-->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+      <symbol id="i-limpar" viewBox="0 0 24 24"><path d="M8 20h12M5.6 13.4l6.2-6.2a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11.6 19.4H8.4l-2.8-2.8a2 2 0 0 1 0-2.8zM9 10l5 5"/></symbol>
+      <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol>
+      <symbol id="i-clipe" viewBox="0 0 24 24"><path d="M20.5 11.5l-8.4 8.4a5 5 0 0 1-7.1-7.1l8.4-8.4a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/></symbol>
+      <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+      <symbol id="i-parar" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></symbol>
+      <symbol id="i-recomecar" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5"/></symbol>
+      <symbol id="i-resumir" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l6.5-6.5M3.5 20.5L10 14"/></symbol>
+      <symbol id="i-retomar" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2"/></symbol>
+      <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M17 7L7 17M7 7l10 10"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="placa">
     <img src="logo.png" alt="CZAP Engenharia" class="logo">
-    <nav id="abas"></nav>
-    <button id="nova-aba" class="icone" title="Nova conversa (Ctrl+T)">+</button>
-    <label class="modelo" title="Modelo usado nesta conversa">
-      Modelo
-      <select id="modelo">
-        <option value="haiku">Haiku · rápido e econômico</option>
-        <option value="sonnet">Sonnet · equilibrado</option>
-        <option value="opus">Opus · mais potente, gasta mais</option>
-      </select>
-    </label>
+    <span class="modelo-placa">Workspace</span>
+    <span class="espaco"></span>
+    <button id="nova-aba" class="botao escuro" title="Nova conversa (Ctrl+T)"><svg class="ic"><use href="#i-mais"/></svg>Nova conversa</button>
+    <button id="btn-config" class="botao fantasma"><svg class="ic"><use href="#i-ajustes"/></svg>Configurações</button>
+    <button id="btn-limpeza" class="botao fantasma"><svg class="ic"><use href="#i-limpar"/></svg>Limpeza</button>
   </header>
 
-  <aside>
-    <h2>Atalhos</h2>
-    <div id="atalhos"></div>
-    <div class="rodape-lateral">
-      <button id="abrir-pasta">📁 Abrir pasta de trabalho</button>
-      <button id="btn-config">⚙️ Configurações</button>
-      <button id="btn-limpeza">🧹 Limpeza</button>
+  <aside class="coluna conversas" aria-label="Conversas">
+    <h2 class="legenda">Conversas</h2>
+    <ol id="abas" class="lista-conversas"></ol>
+    <div class="pasta">
+      <h2 class="legenda">Pasta de trabalho</h2>
+      <p id="pasta-nome" class="pasta-nome"></p>
+      <p id="pasta-atual" class="caminho"></p>
+      <button id="abrir-pasta" class="botao fantasma pequeno"><svg class="ic"><use href="#i-pasta"/></svg>Abrir no Explorer</button>
     </div>
   </aside>
 
-  <main id="terminais">
-    <div id="vazio" class="vazio" hidden>
-      <p>Nenhuma conversa aberta.</p>
-      <button class="primario" id="vazio-nova">Nova conversa</button>
+  <main class="centro">
+    <div class="bezel-topo">
+      <input id="titulo" class="titulo" aria-label="Nome da conversa" spellcheck="false" maxlength="60">
+      <span id="estado-ativo" class="estado-ativo" role="status"><span class="led"></span><b></b></span>
+      <div id="modelo" class="seletor" role="radiogroup" aria-label="Modelo desta conversa">
+        <button role="radio" data-modelo="haiku" title="Rápido e econômico, para tarefas simples">Haiku<small>econômico</small></button>
+        <button role="radio" data-modelo="sonnet" title="Equilibrado, o padrão recomendado">Sonnet<small>padrão</small></button>
+        <button role="radio" data-modelo="opus" title="O mais potente, gasta mais">Opus<small>potente</small></button>
+      </div>
+    </div>
+
+    <div class="moldura">
+      <div id="terminais" class="display">
+        <section id="boas-vindas" class="aviso-display" hidden>
+          <h1>Bem-vinda ao CZAP Workspace</h1>
+          <p>Escolha a pasta onde ficam os seus trabalhos. O Claude vai abrir sempre nela e enxerga todas as subpastas.</p>
+          <button id="bv-escolher" class="botao claro"><svg class="ic"><use href="#i-pasta"/></svg>Escolher pasta de trabalho</button>
+        </section>
+        <section id="vazio" class="aviso-display" hidden>
+          <h1>Nenhuma conversa aberta</h1>
+          <p>Abra uma conversa para começar.</p>
+          <button id="vazio-nova" class="botao claro"><svg class="ic"><use href="#i-mais"/></svg>Nova conversa</button>
+        </section>
+      </div>
+    </div>
+
+    <div id="faixa" class="faixa" role="alert" hidden>
+      <span class="led" data-estado="precisa" aria-hidden="true"></span>
+      <div class="faixa-texto">
+        <strong>O Claude está esperando sua resposta</strong>
+        <span id="faixa-pergunta"></span>
+      </div>
+      <button id="faixa-sim" class="botao escuro">Sim, pode fazer</button>
+      <button id="faixa-nao" class="botao contorno">Não</button>
+    </div>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <button type="button" id="anexar" class="icone" title="Anexar arquivo" aria-label="Anexar arquivo"><svg class="ic"><use href="#i-clipe"/></svg></button>
+      <textarea id="mensagem" rows="1" placeholder="Escreva o que você precisa. Enter envia, Shift+Enter quebra a linha." aria-label="Mensagem para o Claude"></textarea>
+      <button type="submit" id="enviar" class="enviar" title="Enviar (Enter)" aria-label="Enviar"><svg class="ic"><use href="#i-enviar"/></svg></button>
+    </form>
+
+    <div class="teclas-base">
+      <button data-acao="parar" class="botao fantasma pequeno vermelho" title="Interrompe o que o Claude está fazendo (Esc)"><svg class="ic"><use href="#i-parar"/></svg>Parar</button>
+      <button data-acao="nova" class="botao fantasma pequeno" title="Apaga o contexto desta aba e começa do zero. Economiza tokens."><svg class="ic"><use href="#i-recomecar"/></svg>Recomeçar</button>
+      <button data-acao="resumir" class="botao fantasma pequeno" title="Resume a conversa para gastar menos tokens daqui para frente"><svg class="ic"><use href="#i-resumir"/></svg>Resumir conversa</button>
+      <button data-acao="retomar" class="botao fantasma pequeno" title="Volta para uma conversa anterior"><svg class="ic"><use href="#i-retomar"/></svg>Retomar anterior</button>
+      <span class="espaco"></span>
+      <span class="legenda">Letra</span>
+      <button data-acao="menor" class="botao fantasma pequeno" title="Diminuir letra (Ctrl −)" aria-label="Diminuir letra">A−</button>
+      <button data-acao="maior" class="botao fantasma pequeno" title="Aumentar letra (Ctrl +)" aria-label="Aumentar letra">A+</button>
     </div>
   </main>
 
-  <footer>
-    <button data-acao="parar" title="Interrompe o que o Claude está fazendo (Esc)">■ Parar</button>
-    <button data-acao="nova" title="Começa do zero nesta aba e libera memória (economiza tokens)">↺ Nova conversa</button>
-    <button data-acao="resumir" title="Resume a conversa para gastar menos tokens daqui para frente">⇣ Resumir conversa</button>
-    <button data-acao="retomar" title="Volta para uma conversa anterior">⏎ Retomar anterior</button>
-    <span class="espaco"></span>
-    <span id="pasta-atual" class="pasta-atual"></span>
-    <button data-acao="menor" title="Diminuir letra (Ctrl -)">A−</button>
-    <button data-acao="maior" title="Aumentar letra (Ctrl +)">A+</button>
-  </footer>
-
-  <!-- Boas-vindas -->
-  <dialog id="dlg-boas-vindas">
-    <img src="logo.png" alt="" class="logo-grande">
-    <h1>Bem-vinda ao CZAP Workspace</h1>
-    <p>Escolha a pasta onde ficam os seus trabalhos. O Claude vai abrir sempre nela e consegue acessar todas as subpastas.</p>
-    <button class="primario" id="bv-escolher">Escolher pasta de trabalho</button>
-  </dialog>
+  <aside class="coluna atalhos" aria-label="Atalhos">
+    <h2 class="legenda">Atalhos</h2>
+    <div id="atalhos" class="teclas"></div>
+    <button id="editar-atalhos" class="botao fantasma pequeno"><svg class="ic"><use href="#i-ajustes"/></svg>Editar atalhos</button>
+  </aside>
 
   <!-- Configuracoes -->
-  <dialog id="dlg-config">
-    <h1>Configurações</h1>
-    <section>
-      <h3>Geral</h3>
-      <div class="campo">
-        <span>Pasta de trabalho</span>
-        <div class="linha"><code id="cfg-pasta"></code><button id="cfg-trocar-pasta">Alterar…</button></div>
-      </div>
-      <label class="campo"><span>Modelo para conversas novas</span>
-        <select id="cfg-modelo">
-          <option value="haiku">Haiku · rápido e econômico</option>
-          <option value="sonnet">Sonnet · equilibrado (recomendado)</option>
-          <option value="opus">Opus · mais potente, gasta mais</option>
-        </select>
-      </label>
-      <label class="campo"><span>Tamanho da letra</span><input id="cfg-fonte" type="number" min="10" max="28"></label>
-      <label class="check"><input id="cfg-apagar" type="checkbox"> Apagar o histórico de conversas ao fechar o programa</label>
-      <p class="dica">Os arquivos temporários e o cache são sempre apagados ao fechar. Com o histórico mantido, “Retomar anterior” funciona mesmo depois de reabrir o programa.</p>
-    </section>
-    <section>
-      <h3>Atalhos</h3>
-      <p class="dica">Escreva o pedido como faria no chat. Use <code>{arquivo}</code> onde entra um arquivo: o programa vai pedir para você escolher qual.</p>
-      <div id="cfg-atalhos"></div>
-      <div class="linha">
-        <button id="cfg-novo-atalho">+ Novo atalho</button>
-        <button id="cfg-restaurar">Restaurar atalhos originais</button>
-      </div>
-    </section>
-    <div class="acoes">
-      <button id="cfg-cancelar">Cancelar</button>
-      <button class="primario" id="cfg-salvar">Salvar</button>
+  <dialog id="dlg-config" class="gaveta">
+    <header class="gaveta-topo">
+      <h1>Configurações</h1>
+      <button class="icone" data-fechar aria-label="Fechar"><svg class="ic"><use href="#i-fechar"/></svg></button>
+    </header>
+    <div class="gaveta-corpo" tabindex="-1" autofocus>
+      <section>
+        <h2 class="legenda">Geral</h2>
+        <div class="campo">
+          <span>Pasta de trabalho</span>
+          <div class="linha"><div class="cfg-pasta"><b id="cfg-pasta-nome"></b><span id="cfg-pasta" class="caminho"></span></div><button id="cfg-trocar-pasta" class="botao contorno pequeno">Alterar</button></div>
+        </div>
+        <label class="campo"><span>Modelo das conversas novas</span>
+          <select id="cfg-modelo">
+            <option value="haiku">Haiku · rápido e econômico</option>
+            <option value="sonnet">Sonnet · equilibrado (recomendado)</option>
+            <option value="opus">Opus · mais potente, gasta mais</option>
+          </select>
+        </label>
+        <label class="campo"><span>Tamanho da letra do painel</span><input id="cfg-fonte" type="number" min="10" max="28"></label>
+        <label class="check"><input id="cfg-apagar" type="checkbox"> Apagar o histórico de conversas ao fechar o programa</label>
+        <p class="dica">O cache e os arquivos temporários são sempre apagados ao fechar. Mantendo o histórico, “Retomar anterior” funciona mesmo depois de reabrir o programa.</p>
+      </section>
+      <section id="sec-atalhos">
+        <h2 class="legenda">Atalhos</h2>
+        <p class="dica">Escreva o pedido como faria na caixa de mensagem. Onde entra um arquivo, escreva <code>{arquivo}</code>: o programa pede para você escolher qual. A ordem define as teclas F1, F2, F3…</p>
+        <div id="cfg-atalhos"></div>
+        <div class="linha">
+          <button id="cfg-novo-atalho" class="botao contorno pequeno"><svg class="ic"><use href="#i-mais"/></svg>Novo atalho</button>
+          <button id="cfg-restaurar" class="botao fantasma pequeno">Restaurar os originais</button>
+        </div>
+      </section>
     </div>
+    <footer class="gaveta-base">
+      <button id="cfg-cancelar" class="botao fantasma">Cancelar</button>
+      <button id="cfg-salvar" class="botao escuro">Salvar</button>
+    </footer>
   </dialog>
 
   <!-- Limpeza -->
-  <dialog id="dlg-limpeza">
-    <h1>Limpeza</h1>
-    <p class="dica">Ao fechar o programa, o cache e os temporários já são apagados sozinhos. Use aqui se quiser limpar agora.</p>
-    <label class="check"><input type="checkbox" value="app" checked> Cache do programa <b data-tam="app"></b></label>
-    <label class="check"><input type="checkbox" value="temporarios" checked> Arquivos temporários do Claude <b data-tam="temporarios"></b></label>
-    <label class="check"><input type="checkbox" value="conversas"> Histórico de conversas <b data-tam="conversas"></b></label>
-    <p class="aviso">As conversas abertas serão encerradas. Suas skills, configurações, login e arquivos de trabalho não são tocados.</p>
-    <div class="acoes">
-      <button id="lp-cancelar">Cancelar</button>
-      <button class="primario" id="lp-limpar">Limpar agora</button>
+  <dialog id="dlg-limpeza" class="gaveta">
+    <header class="gaveta-topo">
+      <h1>Limpeza</h1>
+      <button class="icone" data-fechar aria-label="Fechar"><svg class="ic"><use href="#i-fechar"/></svg></button>
+    </header>
+    <div class="gaveta-corpo" tabindex="-1" autofocus>
+      <p class="dica">Ao fechar o programa, o cache e os temporários já são apagados sozinhos. Use aqui para limpar agora.</p>
+      <label class="check medida"><input type="checkbox" value="app" checked><span>Cache do programa</span><b data-tam="app"></b></label>
+      <label class="check medida"><input type="checkbox" value="temporarios" checked><span>Arquivos temporários do Claude</span><b data-tam="temporarios"></b></label>
+      <label class="check medida"><input type="checkbox" value="conversas"><span>Histórico de conversas</span><b data-tam="conversas"></b></label>
+      <p class="nota">As conversas abertas serão encerradas. Skills, configurações, login e arquivos de trabalho nunca são tocados.</p>
+      <p id="lp-resultado" class="resultado" role="status"></p>
     </div>
+    <footer class="gaveta-base">
+      <button id="lp-cancelar" class="botao fantasma">Fechar</button>
+      <button id="lp-limpar" class="botao escuro">Limpar agora</button>
+    </footer>
   </dialog>
 
   <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>

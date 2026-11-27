@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('czap', {
   lerClip: () => ipcRenderer.invoke('clip:ler'),
   escreverClip: (t) => ipcRenderer.send('clip:escrever', t),
   novaJanela: () => ipcRenderer.send('janela:nova'),
+  chamar: () => ipcRenderer.send('janela:chamar'),
   medirLimpeza: () => ipcRenderer.invoke('limpeza:medir'),
   limpar: (quais) => ipcRenderer.invoke('limpeza:executar', quais),
 });

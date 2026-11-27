@@ -85,6 +85,11 @@ ipcMain.handle('pasta:abrir', () => shell.openPath(lerConfig().pastaMae));
 ipcMain.handle('clip:ler', () => clipboard.readText());
 ipcMain.on('clip:escrever', (_e, t) => clipboard.writeText(t));
 ipcMain.on('janela:nova', () => criarJanela());
+// Pisca a janela na barra de tarefas quando o Claude precisa dela e ela esta em outro programa.
+ipcMain.on('janela:chamar', (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w && !w.isFocused()) w.flashFrame(true);
+});
 
 // ---- Limpeza ----
 function grupos() { return nucleo.alvos(CLAUDE_DIR, app.getPath('userData')); }
@@ -134,7 +139,7 @@ function criarJanela() {
   const area = screen.getPrimaryDisplay().workAreaSize;
   const win = new BrowserWindow({
     width: Math.min(1280, area.width), height: Math.min(820, area.height), minWidth: 960, minHeight: 560,
-    title: 'CZAP Workspace', backgroundColor: '#121212', show: false,
+    title: 'CZAP Workspace', backgroundColor: '#d5d8d3', show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, sandbox: true, nodeIntegration: false,
@@ -143,6 +148,7 @@ function criarJanela() {
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.once('ready-to-show', () => win.show());
+  win.on('focus', () => win.flashFrame(false));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.on('close', (e) => {
@@ -199,6 +205,10 @@ app.whenReady().then(() => {
       await js("document.querySelector('#cfg-cancelar').click(); document.querySelector('#btn-limpeza').click()");
       await esperar(1200);
       await print('-limpeza');
+      await js("document.querySelector('#lp-cancelar').click()");
+      win.setContentSize(1024, 680);
+      await esperar(900);
+      await print('-estreito');
       app.quit();
     })();
   }

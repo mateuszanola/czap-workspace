@@ -36,8 +36,8 @@ const r = spawnSync(exe, args, {
     CZAP_SMOKE_USERDATA: userData,
     CLAUDE_CONFIG_DIR: claude,
     CZAP_CMD: win
-      ? "Write-Output CZAP_OK; $x = Read-Host; Write-Output ('GOT_' + $x); Start-Sleep 30"
-      : 'echo CZAP_OK; read x; echo GOT_$x; sleep 30',
+      ? "Write-Output CZAP_OK; $x = Read-Host; Write-Output ('GOT_' + $x); Write-Output 'Do you want to create memorial_revisado.docx?'; Write-Output '  1. Yes'; Write-Output '  2. No'; Start-Sleep 30"
+      : "echo CZAP_OK; read x; echo GOT_$x; printf 'Do you want to create memorial_revisado.docx?\\n  1. Yes\\n  2. No\\n'; sleep 30",
   },
 });
 console.log(r.stdout, r.stderr);
