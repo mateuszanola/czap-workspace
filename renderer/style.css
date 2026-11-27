@@ -36,7 +36,7 @@ body {
   color: var(--tinta);
   font: 400 14px/1.4 var(--sans);
   display: grid;
-  grid-template: "placa placa placa" 58px "esq centro dir" 1fr / 220px minmax(0, 1fr) 208px;
+  grid-template: "placa placa placa" 58px "esq centro dir" 1fr "selo selo selo" auto / 220px minmax(0, 1fr) 208px;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -282,6 +282,9 @@ code { font: 13px var(--mono); color: var(--tinta); background: rgba(29, 33, 37,
 .atalho-ed textarea { grid-column: 2; resize: vertical; min-height: 64px; line-height: 1.4; }
 .atalho-ed .icone { width: 32px; height: 32px; }
 .atalho-ed .remover:hover { color: var(--vermelho); }
+
+/* Selo Climb: ultima linha da pagina, canto inferior esquerdo */
+.selo { grid-area: selo; padding: 0 16px 2px; border-top: 1px solid var(--sulco); --climb-selo-altura: 28px; }
 
 /* Telas menores (notebook) */
 @media (max-width: 1240px) {
