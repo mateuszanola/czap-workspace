@@ -49,8 +49,11 @@ assert.ok(fs.existsSync(memoria), 'apagou memoria');
 assert.ok(fs.existsSync(path.join(userData, 'config.json')), 'apagou configuracao');
 assert.ok(!fs.existsSync(temp), 'nao apagou temporario do Claude');
 assert.ok(!fs.existsSync(conversa), 'nao apagou historico de conversa');
-const sobras = fs.readdirSync(userData).filter((f) => !/^(config\.json|Singleton.*|lockfile)$/.test(f));
-console.log(`sobras no cache do app (apagadas na proxima abertura): ${sobras.join(', ') || 'nenhuma'}`);
+// O ajudante de limpeza roda depois que o app fecha: espera ate 15 s.
+const sobras = () => fs.readdirSync(userData).filter((f) => !/^(config\.json|Singleton.*|lockfile)$/.test(f));
+const fim = Date.now() + 15000;
+while (sobras().length && Date.now() < fim) spawnSync(process.execPath, ['-e', 'setTimeout(()=>{},500)']);
+assert.deepStrictEqual(sobras(), [], 'cache do app nao foi apagado depois de fechar');
 
 fs.rmSync(raiz, { recursive: true, force: true, maxRetries: 3 });
 console.log('SMOKE: tudo certo. Print em', png);

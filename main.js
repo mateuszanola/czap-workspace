@@ -3,6 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const pty = require('node-pty');
+const { spawn } = require('child_process');
 const nucleo = require('./nucleo');
 
 // Teste automatico (smoke.js): pasta de dados isolada, comando falso, sai sozinho.
@@ -105,6 +106,29 @@ function limparAoFechar() {
   nucleo.apagar([...g.app, ...g.temporarios, ...(lerConfig().apagarConversasAoFechar ? g.conversas : [])]);
 }
 
+// O que o Chromium deixa preso ate o processo morrer: um ajudante independente
+// apaga logo depois que o programa fecha (tenta por ate ~10 s).
+// ponytail: se reabrir o app nesses 10 s, o ajudante pode apagar cache recem-criado; o Chromium recria sozinho.
+const SCRIPT_LIMPEZA = `
+const fs = require('fs'), path = require('path'), d = process.argv[1];
+const manter = /^(config\\.json|Singleton.*|lockfile)$/;
+let n = 0;
+const t = setInterval(() => {
+  let resta = 0;
+  for (const f of fs.readdirSync(d)) {
+    if (manter.test(f)) continue;
+    try { fs.rmSync(path.join(d, f), { recursive: true, force: true }); } catch { resta++; }
+  }
+  if (!resta || ++n >= 10) clearInterval(t);
+}, 1000);`;
+function limparDepoisDeSair() {
+  try {
+    spawn(process.execPath, ['-e', SCRIPT_LIMPEZA, app.getPath('userData')], {
+      detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    }).unref();
+  } catch { /* fica para a proxima abertura */ }
+}
+
 // ---- Janelas ----
 function criarJanela() {
   const win = new BrowserWindow({
@@ -146,7 +170,7 @@ app.on('before-quit', (e) => {
   e.preventDefault();
   matar();
   // Espera os processos soltarem os arquivos, limpa e sai.
-  setTimeout(() => { limparAoFechar(); app.exit(0); }, 1200);
+  setTimeout(() => { limparAoFechar(); limparDepoisDeSair(); app.exit(0); }, 1200);
 });
 app.on('window-all-closed', () => app.quit());
 
