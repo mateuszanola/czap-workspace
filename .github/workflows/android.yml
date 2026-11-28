@@ -18,7 +18,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      # Com a chave guardada nos segredos do repositorio (ANDROID_KEYSTORE_B64 e ANDROID_KEYSTORE_PASSWORD),
+      # Assinatura: com a chave guardada nos segredos do repositorio (ANDROID_KEYSTORE_B64 e ANDROID_KEYSTORE_PASSWORD),
       # o APK de cada versao instala por cima da anterior. Sem elas, o APK sai com a chave de teste.
       - name: Chave de assinatura
         env:
