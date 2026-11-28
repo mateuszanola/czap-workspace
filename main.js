@@ -665,6 +665,14 @@ app.whenReady().then(() => {
       await esperar(500);
       await print('-ajuda');
       await js("document.querySelector('#dlg-ajuda [data-fechar]').click()");
+      if (process.env.CZAP_SMOKE_CEL) { // opcional: liga o acesso pelo celular e tira print do QR do app Android
+        await js("document.querySelector('#dlg-ajuda [data-fechar]')?.click(); czap.celular.ativar(true); 0");
+        await esperar(800);
+        await js("document.querySelector('#btn-conexoes').click()");
+        await esperar(1500);
+        await print('-celular');
+        await js("czap.celular.ativar(false); 0");
+      }
       if (process.env.CZAP_SMOKE_WA) { // opcional (precisa de rede): liga a ponte do WhatsApp e tira print do QR
         await js("czap.whatsapp.ativar(true)");
         await esperar(7000);
