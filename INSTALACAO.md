@@ -83,5 +83,5 @@ O iPhone não instala APK. O app entra pela Tela de Início, e os avisos exigem 
 ## Para quem mantém
 
 - A versão do instalador do PC sai do `package.json` (1.1.0); a do APK, de `android/app/build.gradle` (`versionName`).
-- **Assinatura do APK:** para cada versão instalar por cima da anterior, o APK precisa ser assinado sempre com a mesma chave. O fluxo "APK Android" usa a chave guardada nos segredos do repositório (`ANDROID_KEYSTORE_B64` e `ANDROID_KEYSTORE_PASSWORD`, com o alias `czap`). Sem esses segredos, o APK sai com uma chave de teste que muda a cada compilação.
+- **Assinatura do APK:** para cada versão instalar por cima da anterior, o APK precisa ser assinado sempre com a mesma chave. O fluxo "APK Android" usa a chave guardada nos segredos do repositório (`ANDROID_KEYSTORE_B64` e `ANDROID_KEYSTORE_PASSWORD`, alias `czap`; já configurados). A cópia da chave e a senha ficam em `~/czap-android` no computador de quem a criou: **faça backup**. Impressão digital (SHA-256): `7C:DE:2A:41:...:60:75:C3`.
 - Gerar a chave: `keytool -genkeypair -keystore czap-release.jks -alias czap -keyalg RSA -keysize 2048 -validity 10000`. Guarde uma cópia: sem ela não dá para atualizar os celulares.
