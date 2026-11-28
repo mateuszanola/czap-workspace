@@ -62,6 +62,10 @@ const PROVEDORES = {
   gemini: { nome: 'Gemini', bin: 'gemini', login: 'gemini', logout: '', modeloFlag: '--model', instalar: 'Instale com: npm install -g @google/gemini-cli' },
 };
 
+// Aspas para cada shell (dobra aspas tipograficas no PowerShell, que as trata como aspa simples)
+const aspasPs = (s) => `'${String(s).replace(/['\u2018\u2019\u201A\u201B]/g, (c) => c + c)}'`;
+const aspasSh = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
+
 // Empacota um comando para o shell do sistema (PowerShell no Windows, shell de login no resto).
 function empacotar(plataforma, cmd, shellUnix) {
   if (plataforma === 'win32') return { arquivo: 'powershell.exe', args: ['-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd] };
@@ -81,19 +85,12 @@ function montarComando(plataforma, modelo, instrucoes, override, shellUnix, extr
   }
   if (!MODELOS.includes(modelo)) modelo = 'sonnet';
   if (plataforma === 'win32') {
-    const dobra = (s) => String(s).replace(/['\u2018\u2019\u201A\u201B]/g, (c) => c + c); // o PowerShell trata ' ‘ ’ ‚ ‛ como aspa simples
-    const q = (s) => `'${dobra(s)}'`;
-    const mais = extras.map((e) => ` ${q(e)}`).join('');
-    return empacotar(plataforma, `& claude --model ${modelo}${mais} --append-system-prompt-file ${q(instrucoes)}`);
+    const mais = extras.map((e) => ` ${aspasPs(e)}`).join('');
+    return empacotar(plataforma, `& claude --model ${modelo}${mais} --append-system-prompt-file ${aspasPs(instrucoes)}`);
   }
-  const qu = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
-  const maisu = extras.map((e) => ` ${qu(e)}`).join('');
-  return empacotar(plataforma, `claude --model ${modelo}${maisu} --append-system-prompt-file '${instrucoes.replace(/'/g, "'\\''")}'`, shellUnix);
+  const maisu = extras.map((e) => ` ${aspasSh(e)}`).join('');
+  return empacotar(plataforma, `claude --model ${modelo}${maisu} --append-system-prompt-file ${aspasSh(instrucoes)}`, shellUnix);
 }
-
-// Aspas para cada shell (dobra aspas tipograficas no PowerShell, que as trata como aspa simples)
-const aspasPs = (s) => `'${String(s).replace(/['\u2018\u2019\u201A\u201B]/g, (c) => c + c)}'`;
-const aspasSh = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
 
 // Claude em modo chat: o mesmo claude, no modo estruturado (JSON linha a linha), sem terminal.
 // `retomar` = id de uma conversa antiga (so letras, numeros e hifen).

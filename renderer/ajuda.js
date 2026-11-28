@@ -50,7 +50,7 @@ window.AJUDA = [
   { secao: 'Modelo e economia', titulo: 'Gastar menos tokens', texto: [
     'O workspace gasta o mesmo que o Claude Code no terminal: ele só abre o programa, sem chamar modelos por conta própria.',
     '- Use o Auto ou o Haiku para pedidos simples; guarde o Opus para o que for difícil.',
-    '- Recomeçar e Resumir conversa deixam o contexto pequeno. Faça isso ao trocar de assunto.',
+    '- Começar do zero e Resumir conversa deixam o contexto pequeno. Faça isso ao trocar de assunto.',
     '- Peça direto o que precisa, em uma mensagem só, e cite o arquivo ou a aba da planilha.',
     '- O Claude já recebe regras de economia: respostas objetivas, busca antes de ler arquivo grande e scripts curtos para dados grandes.',
     '- WhatsApp e e-mail só entram na conversa (e só somam um pouco de contexto) quando você conecta cada um em Conexões.'] },

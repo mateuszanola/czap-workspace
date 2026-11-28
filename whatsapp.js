@@ -4,7 +4,7 @@ const fs = require('fs');
 const { DatabaseSync } = require('node:sqlite');
 const pol = require('./politica');
 
-const MIN = 60e3, HORA = 36e5, DIA = 864e5;
+const HORA = 36e5, DIA = 864e5;
 // Limites de envio para nao arriscar o numero (o WhatsApp bloqueia quem age como robo).
 // Numero vinculado ha menos de 7 dias: limites bem menores.
 function limites(vinculadoEm, agora) {

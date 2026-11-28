@@ -4,3 +4,9 @@ smoke*.png
 .impeccable/review/
 resources/whatsapp-bridge.exe
 whatsapp-bridge/whatsapp-bridge-dev
+# Android: saidas da compilacao e chaves de assinatura nunca entram no repositorio
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks
+*.keystore
