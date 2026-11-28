@@ -17,7 +17,8 @@ const { resumoDeEnvios } = require('./whatsapp');
 
 // Teste automatico (smoke.js): pasta de dados isolada, comando falso, sai sozinho.
 const SMOKE = process.env.CZAP_SMOKE;
-if (process.env.CZAP_SMOKE_USERDATA) app.setPath('userData', process.env.CZAP_SMOKE_USERDATA);
+// A pasta de dados guarda o nome antigo do programa de proposito: trocar o nome nao pode apagar conexoes, senha e conversas.
+app.setPath('userData', process.env.CZAP_SMOKE_USERDATA || path.join(app.getPath('appData'), 'CZAP Workspace'));
 
 // Nada de cache em disco.
 app.commandLine.appendSwitch('disable-http-cache');
@@ -371,7 +372,21 @@ ipcMain.handle('email:ler', () => {
   const e = integracoes().email || {};
   return { usuario: e.usuario || '', imap: e.imap || email.LOCAWEB.imap, smtp: e.smtp || email.LOCAWEB.smtp, leitura: e.leitura || 'clientes', envio: e.envio || 'desligado', senhaDefinida: !!e.senhaCripto };
 });
-ipcMain.handle('email:salvar', (_e, d) => {
+// Confere o e-mail e a senha digitados ANTES de guardar e diz o que esta errado (o cliente nem sempre lembra a senha).
+ipcMain.handle('email:entrar', async (_e, d) => {
+  const atual = integracoes().email || {};
+  const usuario = String(d.usuario || '').trim(), senha = String(d.senha || '') || (atual.senhaCripto ? senhaEmail() : '');
+  if (!usuario || !senha) return { ok: false, texto: 'Digite o e-mail e a senha.' };
+  const porta = (n, padrao) => (Number.isInteger(+n) && +n > 0 && +n < 65536 ? +n : padrao);
+  const imap = { host: String(d.imap?.host || '').trim() || email.LOCAWEB.imap.host, port: porta(d.imap?.port, 993) };
+  const smtp = { host: String(d.smtp?.host || '').trim() || email.LOCAWEB.smtp.host, port: porta(d.smtp?.port, 465) };
+  const r = await email.diagnosticar({ usuario, senha, imap, smtp });
+  if (r.leitura) return { ok: false, texto: `Não entrou: ${r.leitura}` };
+  salvarEmail({ ...d, usuario, senha, imap, smtp });
+  return { ok: true, texto: r.envio ? `Entrou e já consigo ler os e-mails. Para enviar: ${r.envio}` : 'Entrou: leitura e envio funcionando.' };
+});
+ipcMain.handle('email:salvar', (_e, d) => salvarEmail(d));
+function salvarEmail(d) {
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Este computador não permite guardar a senha com segurança.');
   const atual = integracoes().email || {};
   const porta = (n, padrao) => (Number.isInteger(+n) && +n > 0 && +n < 65536 ? +n : padrao);
@@ -385,14 +400,8 @@ ipcMain.handle('email:salvar', (_e, d) => {
   };
   salvarInteg();
   atualizarConexoes();
-});
+}
 ipcMain.handle('email:remover', () => { delete integracoes().email; salvarInteg(); atualizarConexoes(); });
-ipcMain.handle('email:testar', async () => {
-  const e = integracoes().email;
-  if (!e?.usuario || !e.senhaCripto) return 'Preencha o e-mail e a senha e salve antes de testar.';
-  try { await email.testar({ ...e, senha: senhaEmail() }); return 'Conectou: a leitura e o envio estão funcionando.'; }
-  catch (err) { return `Não conectou: ${err.response || err.message}`; }
-});
 
 // WhatsApp: a ponte (whatsapp-bridge, do whatsapp-mcp) roda aqui, so em 127.0.0.1, protegida por token.
 let ponte = null;
@@ -557,7 +566,7 @@ function criarJanela() {
   const area = screen.getPrimaryDisplay().workAreaSize;
   const win = new BrowserWindow({
     width: Math.min(1280, area.width), height: Math.min(820, area.height), minWidth: 960, minHeight: 560,
-    title: 'CZAP Workspace', backgroundColor: '#d5d8d3', show: false,
+    title: 'CZAP A.I Workspace', backgroundColor: '#d5d8d3', show: false,
     icon: path.join(__dirname, 'renderer', 'icone.png'), // icone da janela e da barra de tarefas
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -575,7 +584,7 @@ function criarJanela() {
     if (!abertas || saindo || SMOKE) return;
     const r = dialog.showMessageBoxSync(win, {
       type: 'question', buttons: ['Fechar', 'Cancelar'], defaultId: 1, cancelId: 1,
-      title: 'CZAP Workspace', message: 'Fechar a janela?',
+      title: 'CZAP A.I Workspace', message: 'Fechar a janela?',
       detail: abertas === 1 ? 'A conversa aberta será encerrada.' : `As ${abertas} conversas abertas serão encerradas.`,
     });
     if (r === 1) e.preventDefault();

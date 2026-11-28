@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
         if (cfg.temConexao()) conectar();
-        else mostrarConectar("Para começar, escaneie o QR do CZAP Workspace.\n\nNo computador: Conexões, Celular.", false);
+        else mostrarConectar("Para começar, escaneie o QR do CZAP A.I Workspace.\n\nNo computador: Conexões, Celular.", false);
     }
 
     private void montarWeb(FrameLayout raiz) {
@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) {
-                    runOnUiThread(() -> mostrarConectar("Não consegui abrir o CZAP Workspace.\n\nO computador está ligado, com o programa aberto?", true));
+                    runOnUiThread(() -> mostrarConectar("Não consegui abrir o CZAP A.I Workspace.\n\nO computador está ligado, com o programa aberto?", true));
                 }
             }
         });
@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
         tela.setPadding(p, p, p, p);
 
         TextView titulo = new TextView(this);
-        titulo.setText("CZAP Workspace");
+        titulo.setText("CZAP A.I Workspace");
         titulo.setTextSize(24);
         titulo.setTextColor(COR_TINTA);
         titulo.setTypeface(Typeface.DEFAULT_BOLD);
@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
             String base = Rede.alcancavel(cfg.urls(), cfg.token());
             runOnUiThread(() -> {
                 if (base == null) {
-                    mostrarConectar("Não encontrei o computador.\n\nEle está ligado, com o CZAP Workspace aberto, e na mesma rede (ou com o Tailscale ligado)?", true);
+                    mostrarConectar("Não encontrei o computador.\n\nEle está ligado, com o CZAP A.I Workspace aberto, e na mesma rede (ou com o Tailscale ligado)?", true);
                     return;
                 }
                 baseAtual = base;
@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
     private void escanear() {
         new IntentIntegrator(this)
                 .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
-                .setPrompt("Aponte para o QR do CZAP Workspace")
+                .setPrompt("Aponte para o QR do CZAP A.I Workspace")
                 .setBeepEnabled(false)
                 .setOrientationLocked(false)
                 .initiateScan();
@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
         IntentResult r = IntentIntegrator.parseActivityResult(req, res, data);
         if (r != null && r.getContents() != null) {
             if (cfg.lerQr(r.getContents())) conectar();
-            else mostrarConectar("Esse QR não é do CZAP Workspace.\n\nNo computador, abra Conexões, Celular.", false);
+            else mostrarConectar("Esse QR não é do CZAP A.I Workspace.\n\nNo computador, abra Conexões, Celular.", false);
         } else {
             super.onActivityResult(req, res, data);
         }

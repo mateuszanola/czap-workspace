@@ -1,6 +1,6 @@
 # DESIGN.md: Frente de Relé
 
-The CZAP Workspace looks like the front panel of a protection relay. It has a light grey faceplate (RAL 7035, the colour of switchgear cabinets) with legends engraved on it. In the middle sits a light conversation surface that shows the Claude chat (or the terminal). The user is an electrical engineer, so the panel borrows from equipment she already reads every day.
+The CZAP A.I Workspace looks like the front panel of a protection relay. It has a light grey faceplate (RAL 7035, the colour of switchgear cabinets) with legends engraved on it. In the middle sits a light conversation surface that shows the Claude chat (or the terminal). The user is an electrical engineer, so the panel borrows from equipment she already reads every day.
 
 ## Rules
 

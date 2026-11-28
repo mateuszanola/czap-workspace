@@ -1,13 +1,13 @@
-# CZAP Workspace
+# CZAP A.I Workspace
 
 Desktop app for Windows, branded for CZAP Engenharia, that runs the real Claude Code (`claude`) with tabs, windows and shortcut buttons. Everything below is in Portuguese for the team.
 
 ## Para a usuária
 
 **Primeira vez**
-1. Rode `CZAP Workspace Setup.exe`. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo** (o app não tem certificado pago de assinatura).
+1. Rode `CZAP A.I Workspace Setup.exe`. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo** (o app não tem certificado pago de assinatura).
 2. O app abre sozinho e pede a **pasta de trabalho**. Escolha a pasta mãe dos projetos.
-3. Pronto. Depois disso, abra pelo atalho **CZAP Workspace** na área de trabalho.
+3. Pronto. Depois disso, abra pelo atalho **CZAP A.I Workspace** na área de trabalho.
 
 **No dia a dia**
 - **Atalhos** (lateral): um clique envia um pedido pronto. Se ele precisar de arquivo, o programa pede para escolher.
@@ -103,7 +103,7 @@ npm test          # limpeza, comando, celular, Auto, regras de WhatsApp e e-mail
 npm run build:whatsapp  # compila a ponte do WhatsApp (o dist:win já faz isso)
 node build-whatsapp.js host  # ponte para testar neste computador
 npm run smoke     # abre o app de verdade com comando falso, tira prints e confere a limpeza
-npm run dist:win  # gera dist/CZAP Workspace Setup x.y.z.exe
+npm run dist:win  # gera dist/CZAP A.I Workspace Setup x.y.z.exe
 ```
 
 **Aviso:** `npm start` usa o seu `~/.claude` real, e ao fechar apaga os temporários e o histórico de conversas dele. Para desenvolver, rode com `CLAUDE_CONFIG_DIR=/tmp/claude-teste npm start`.

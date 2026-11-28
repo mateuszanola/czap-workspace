@@ -12,7 +12,7 @@ function iniciar(janela) {
     if (perguntou === info.version) return; // so uma pergunta por versao em cada abertura
     perguntou = info.version;
     const { response } = await dialog.showMessageBox(janela(), {
-      type: 'info', title: 'Atualização do CZAP Workspace', message: `Há uma versão nova do CZAP Workspace (${info.version}).`,
+      type: 'info', title: 'Atualização do CZAP A.I Workspace', message: `Há uma versão nova do CZAP A.I Workspace (${info.version}).`,
       detail: 'Atualizar leva cerca de um minuto. Suas conversas e conexões ficam como estão.',
       buttons: ['Atualizar agora', 'Depois'], defaultId: 0, cancelId: 1, noLink: true,
     });

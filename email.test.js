@@ -23,3 +23,13 @@ const { enviar } = require('./email');
   fs.rmSync(pasta, { recursive: true, force: true });
   console.log('email.test.js: tudo certo');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// mensagens de erro do login em portugues
+{
+  const { explicarErro } = require('./email');
+  assert.match(explicarErro({ authenticationFailed: true, responseText: 'Invalid credentials' }), /senha estão incorretos/);
+  assert.match(explicarErro({ code: 'EAUTH', response: '535 5.7.8 Authentication failed' }), /senha estão incorretos/);
+  assert.match(explicarErro({ code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND imap.x' }), /não achei o servidor/);
+  assert.match(explicarErro({ code: 'ETIMEDOUT' }), /não respondeu/);
+  console.log('email: erros em portugues ok');
+}
