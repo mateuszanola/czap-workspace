@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const files = require('./package.json').build.files;
-const raiz = ['main.js', 'preload.js', 'statusline.js', 'mcp-email.js', 'mcp-whatsapp.js'];
+const raiz = ['main.js', 'preload.js', 'statusline.js', 'mcp-email.js', 'mcp-whatsapp.js', 'mcp-avisos.js'];
 const vistos = new Set();
 (function varrer(arq) {
   if (vistos.has(arq)) return;

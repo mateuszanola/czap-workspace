@@ -76,6 +76,16 @@ assert.deepStrictEqual(enderecosDe({ en0: [{ family: 'IPv4', address: '192.168.0
   assert.ok((await le()).includes('trabalhando'));
   await leitor.cancel();
 
+  // Claude pede um aviso ("me avise quando terminar"): sem celular com avisos, explica; com o app Android conectado, entrega
+  const av = (corpo) => post('/api/avisar', corpo);
+  await post('/api/push/remover', { endpoint: 'https://push.example/1' });
+  assert.strictEqual((await (await av({ texto: 'oi' })).json()).ok, false, 'sem aparelho com avisos');
+  assert.strictEqual((await av({})).status, 400, 'sem texto');
+  const evB = await fetch(base + '/api/eventos?origem=android', { headers: h }); const leitorB = evB.body.getReader(); await leitorB.read();
+  const resp = await (await av({ texto: 'Tarefa pronta', titulo: 'Claude' })).json();
+  assert.ok(resp.ok && resp.app === 1, 'entregue ao app Android');
+  assert.ok(new TextDecoder().decode((await leitorB.read()).value).includes('"aviso"'), 'o app recebe o aviso pelo canal de eventos');
+  await leitorB.cancel();
   // freio: depois de 20 tentativas erradas, o endereco e bloqueado (mesmo com o token certo)
   await Promise.all(Array.from({ length: 22 }, () => fetch(base + '/api/estado', { headers: { 'x-token': 'errado' } })));
   assert.strictEqual((await fetch(base + '/api/estado', { headers: h })).status, 429, 'bloqueado por excesso de tentativas');

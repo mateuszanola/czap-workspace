@@ -126,6 +126,7 @@ window.AJUDA = [
     '- Android: instale o app CZAP A.I Workspace (APK), toque em Escanear QR e aponte para o mesmo código.',
     '- Se o app do celular perder a conexão: nele, toque em Conectar de novo e escaneie o QR de Conexões, Celular. (Escanear com a câmera do celular abre o Safari, não o app.) Também dá para tocar em Copiar link do código e colar no app.',
     '- Para desligar os avisos de uma conversa, use o sino ao lado do nome dela.',
+    '- Também dá para pedir ao Claude: “me avise no celular quando terminar”. Ele usa a ferramenta avisar_celular do workspace (precisa do acesso pelo celular ligado e de um celular com avisos ligados). Não precisa instalar nada.',
     'Para tirar o acesso de um celular, use Gerar novo código: todos os aparelhos antigos são desconectados.'] },
   { secao: 'Privacidade e limpeza', titulo: 'O que é apagado ao fechar', texto: [
     'Ao fechar, o programa apaga sozinho: o cache do programa, os temporários do Claude e, se estiver ligado em Configurações, o histórico de conversas.',

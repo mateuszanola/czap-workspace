@@ -59,7 +59,7 @@ function configurarClaude(permitir = [], { semStatus = false } = {}) {
   fs.mkdirSync(path.dirname(ARQ_SETTINGS), { recursive: true });
   // permitir = ferramentas de so leitura (e-mail e WhatsApp) que nao precisam de confirmacao; enviar e baixar sempre perguntam.
   const alvo = semStatus ? ARQ_SETTINGS_CHAT : ARQ_SETTINGS; // arquivo proprio: o Claude observa o arquivo e um statusLine de outra aba nao pode aparecer no chat
-  fs.writeFileSync(alvo, JSON.stringify({ ...(!semStatus && { statusLine: { type: 'command', command: comando, refreshInterval: 30 } }), ...(permitir.length && { permissions: { allow: permitir, deny: ['Bash(printenv:*)', 'Bash(env:*)', 'Bash(curl http://127.0.0.1:*)', 'Bash(curl http://localhost:*)'] } }) }));
+  fs.writeFileSync(alvo, JSON.stringify({ ...(!semStatus && { statusLine: { type: 'command', command: comando, refreshInterval: 30 } }), permissions: { ...(permitir.length && { allow: permitir }), deny: ['PushNotification', 'Bash(printenv:*)', 'Bash(env:*)', 'Bash(curl http://127.0.0.1:*)', 'Bash(curl http://localhost:*)'] } })); // PushNotification (do Claude Code) exige o "Remote Control"; o aviso do workspace e a ferramenta avisar_celular
   return alvo;
 }
 // Plano da assinatura: pergunta ao proprio `claude auth status --json` (comando local, sem modelo e sem gastar tokens).
@@ -140,7 +140,7 @@ function abrirPty(wc, { id, modelo, cols, rows, provedor = 'claude', acao = 'abr
   const { arquivo, args } = cmd;
   // ELECTRON_RUN_AS_NODE vale so para o statusline.js (o Claude chama o proprio programa como se fosse Node).
   const env = { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor', COLORFGBG: '0;15', /* letra preta sobre fundo claro: o Claude escolhe o tema claro */ DISABLE_NON_ESSENTIAL_MODEL_CALLS: '1',
-    ...(claudeAbrindo && { ELECTRON_RUN_AS_NODE: '1', CZAP_USO: ARQ_USO, CZAP_EMAIL_SENHA: senhaEmail(), CZAP_WA_TOKEN: integracoes().whatsapp?.token || '' }) };
+    ...(claudeAbrindo && { ELECTRON_RUN_AS_NODE: '1', CZAP_USO: ARQ_USO, CZAP_EMAIL_SENHA: senhaEmail(), CZAP_WA_TOKEN: integracoes().whatsapp?.token || '', CZAP_CEL_TOKEN: integracoes().celular?.token || '' }) };
   if (!claudeAbrindo) delete env.ELECTRON_RUN_AS_NODE;
   limparMarcadores(env);
   const proc = pty.spawn(arquivo, args, { name: 'xterm-256color', cols, rows, cwd: cfg.pastaMae, env });
@@ -517,7 +517,7 @@ function abrirChat(wc, { id, modelo, retomar, permissao }) {
   const cx = prepararClaude(cfg.pastaMae);
   const extras = ['--settings', configurarClaude(cx.permitir, { semStatus: true }), '--permission-mode', nucleo.PERMISSOES.includes(permissao) ? permissao : 'manual', ...cx.extras]; // no chat a linha de status nao roda (o uso vem dos eventos)
   const cmd = nucleo.comandoChat(process.platform, modelo, cx.instrucoes, process.env.CZAP_CHAT_CMD, process.env.SHELL, extras, retomar);
-  const env = { ...process.env, DISABLE_NON_ESSENTIAL_MODEL_CALLS: '1', CZAP_EMAIL_SENHA: senhaEmail(), CZAP_WA_TOKEN: integracoes().whatsapp?.token || '' };
+  const env = { ...process.env, DISABLE_NON_ESSENTIAL_MODEL_CALLS: '1', CZAP_EMAIL_SENHA: senhaEmail(), CZAP_WA_TOKEN: integracoes().whatsapp?.token || '', CZAP_CEL_TOKEN: integracoes().celular?.token || '' };
   limparMarcadores(env);
   const sessao = new SessaoChat({ arquivo: cmd.arquivo, args: cmd.args, cwd: cfg.pastaMae, env });
   sessao.on('evento', (e) => {

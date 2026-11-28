@@ -2,6 +2,9 @@
 // Ao publicar uma versao nova: acrescente uma entrada NO TOPO (a versao tem que ser igual a do package.json).
 (function (raiz) {
   const NOVIDADES = [
+    { versao: '1.3.9', itens: [
+      'Dá para pedir ao Claude "me avise no celular quando terminar": ele manda a notificação pelo workspace, sem precisar de "Remote Control" nem de instalar nada.',
+    ] },
     { versao: '1.3.8', itens: [
       'Avisos no celular: o sino do computador agora acompanha o celular (apagado quando nenhum celular tem os avisos ligados) e o clique volta a funcionar.',
       'Os avisos passaram a ser enviados mesmo com a janela do computador em foco, desde que o computador esteja parado.',

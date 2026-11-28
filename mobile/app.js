@@ -103,7 +103,7 @@ let canal = null;
 function ouvir() {
   canal?.close();
   const es = canal = new EventSource('/api/eventos?t=' + encodeURIComponent(token));
-  es.onmessage = (e) => { aviso(''); conectado = true; const d = JSON.parse(e.data); abas = d.abas; uso = d.uso; $('#cfg-conexao').textContent = 'Conectado ao workspace'; desenharUso(); desenhar(); };
+  es.onmessage = (e) => { aviso(''); conectado = true; const d = JSON.parse(e.data); if (d.aviso) return; abas = d.abas; uso = d.uso; $('#cfg-conexao').textContent = 'Conectado ao workspace'; desenharUso(); desenhar(); };
   es.onerror = async () => {
     conectado = false; $('#cfg-conexao').textContent = 'Sem conexão';
     // 401 = codigo trocado ou errado: o navegador nao reconecta sozinho nesse caso

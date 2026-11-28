@@ -58,7 +58,7 @@ function igual(a, b) {
 function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso = () => null, redes = () => ({ wifi: false, ts: false }), aoAparelhos = () => {}, log = () => {} }) {
   webpush.setVapidDetails('https://czap.com.br', estado.vapid.publica, estado.vapid.privada);
   const ouvintes = new Set();
-  let ultimo = '';
+  let ultimo = '', avisosPedidos = [];
 
   const ler = (req) => new Promise((ok, erro) => {
     let n = 0; const partes = [];
@@ -126,6 +126,19 @@ function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso =
         salvar(); aoAparelhos();
         return json(res, 200, { ok: true });
       }
+      if (req.method === 'POST' && url.pathname === '/api/avisar') { // pedido do Claude (servidor MCP local): avisar os celulares
+        const a = await ler(req);
+        const titulo = String(a.titulo || 'CZAP A.I Workspace').slice(0, 80), corpo = String(a.texto || '').trim().slice(0, 160);
+        if (!corpo) return json(res, 400, { erro: 'sem texto' });
+        const agoraMs = Date.now(); avisosPedidos = avisosPedidos.filter((t) => agoraMs - t < 60000);
+        if (avisosPedidos.length >= 10) return json(res, 429, { erro: 'muitos avisos em um minuto' });
+        avisosPedidos.push(agoraMs);
+        const ap = objeto.aparelhos();
+        if (!ap.push && !ap.app) return json(res, 200, { ok: false, motivo: 'Nenhum celular com avisos ligados. No app do celular, toque em ⚙ e ligue Receber avisos.' });
+        for (const o of ouvintes) if (o.origem === 'android') o.write(`data: ${JSON.stringify({ aviso: { titulo, corpo } })}\n\n`); // o app Android mostra por conta propria
+        const r = ap.push ? await objeto.notificar({ titulo, corpo, tag: 'claude' }) : { enviados: 0, falhas: [] };
+        return json(res, 200, { ok: true, push: r.enviados, app: ap.app, falhas: r.falhas.length });
+      }
       if (req.method === 'POST' && url.pathname === '/api/comando') {
         const c = await ler(req);
         if (!TIPOS.includes(c.tipo) || (c.texto != null && (typeof c.texto !== 'string' || c.texto.length > 8000)) || (c.pergunta != null && (typeof c.pergunta !== 'string' || c.pergunta.length > 5000)) || (c.tipo === 'avisar' && typeof c.ligado !== 'boolean') || (c.tipo === 'escolher' && (typeof c.resposta !== 'string' || c.resposta.length > 500))) return json(res, 400, { erro: 'comando invalido' });
@@ -136,7 +149,7 @@ function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso =
     return json(res, 404, { erro: 'nao encontrado' });
   });
 
-  return {
+  const objeto = {
     servidor,
     // Avisa quem esta com a tela aberta, so se algo mudou.
     mudou() {
@@ -164,6 +177,7 @@ function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso =
     iniciar: (porta, host = '127.0.0.1') => new Promise((ok, falha) => { servidor.once('error', falha); servidor.listen(porta, host, () => ok(servidor.address().port)); }),
     parar() { for (const r of ouvintes) r.end(); servidor.close(); servidor.closeAllConnections?.(); },
   };
+  return objeto;
 }
 
 function novoEstado() { return { token: novoToken(), vapid: (({ publicKey, privateKey }) => ({ publica: publicKey, privada: privateKey }))(webpush.generateVAPIDKeys()), assinaturas: [] }; }
