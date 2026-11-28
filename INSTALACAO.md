@@ -12,18 +12,21 @@ No **PC do cliente** (Windows 10 ou 11):
 - **Git for Windows** (git-scm.com). O Claude Code precisa dele no Windows.
 - Para as conexões: e-mail comercial (endereço e senha) e o celular com o WhatsApp.
 
-## 1. Pegar os arquivos de instalação
+## 1. Baixar os instaladores (sem precisar de login)
 
-No repositório do GitHub, aba **Actions**, entre na execução mais recente (com o ✓ verde) de cada fluxo e baixe o arquivo em **Artifacts**:
+Abra a página de downloads: **https://github.com/mateuszanola/czap-workspace/releases/latest**
 
-| Para | Fluxo | Arquivo | Dentro do .zip |
-|---|---|---|---|
-| PC (Windows) | Instalador Windows | `CZAP-Workspace-instalador` | `CZAP Workspace Setup x.y.z.exe` |
-| Celular Android | APK Android | `CZAP-Workspace-android` | `CZAP-Workspace.apk` |
+Ou use os links diretos:
 
-Pelo terminal: `gh run download <id-da-execucao> -n <nome-do-arquivo>`.
+| Para | Link |
+|---|---|
+| PC (Windows) | https://github.com/mateuszanola/czap-workspace/releases/latest/download/CZAP-Workspace-Setup.exe |
+| Celular Android | https://github.com/mateuszanola/czap-workspace/releases/latest/download/CZAP-Workspace.apk |
+| iPhone | Não há arquivo: veja o item 5 (pelo Safari). |
 
-Mande o `.exe` para o PC e o `.apk` para o celular (WhatsApp, Drive, e-mail ou cabo).
+Abra o link do Android direto no celular. O do PC, no PC.
+
+*Para quem mantém:* uma tag `vX.Y.Z` (`git tag v1.2.0 && git push origin v1.2.0`) gera os dois arquivos e publica a Release sozinha. Os builds comuns ficam em Actions, Artifacts (exigem login).
 
 ## 2. Instalar no PC
 
@@ -82,6 +85,6 @@ O iPhone não instala APK. O app entra pela Tela de Início, e os avisos exigem 
 
 ## Para quem mantém
 
-- A versão do instalador do PC sai do `package.json` (1.1.0); a do APK, de `android/app/build.gradle` (`versionName`).
+- A versão do instalador do PC sai do `package.json`; a do APK, de `android/app/build.gradle` (`versionName` e `versionCode`). Mantenha as duas iguais e use a mesma no nome da tag.
 - **Assinatura do APK:** para cada versão instalar por cima da anterior, o APK precisa ser assinado sempre com a mesma chave. O fluxo "APK Android" usa a chave guardada nos segredos do repositório (`ANDROID_KEYSTORE_B64` e `ANDROID_KEYSTORE_PASSWORD`, alias `czap`; já configurados). A cópia da chave e a senha ficam em `~/czap-android` no computador de quem a criou: **faça backup**. Impressão digital (SHA-256): `7C:DE:2A:41:...:60:75:C3`.
 - Gerar a chave: `keytool -genkeypair -keystore czap-release.jks -alias czap -keyalg RSA -keysize 2048 -validity 10000`. Guarde uma cópia: sem ela não dá para atualizar os celulares.
