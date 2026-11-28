@@ -27,15 +27,16 @@ const manter = [
 // O que deve ser apagado
 const temp = [path.join(claude, 'shell-snapshots', 's.sh'), path.join(claude, 'todos', 't.json'), path.join(claude, 'file-history', 'a', 'b')];
 const conversas = [path.join(claude, 'history.jsonl'), path.join(claude, 'projects', 'C--Trabalhos', 'abc.jsonl'), path.join(claude, 'projects', 'C--Trabalhos', 'abc', 'tool-results', 'r.txt')];
-const cacheApp = [path.join(userData, 'GPUCache', 'data_0'), path.join(userData, 'Local State')];
-[...manter, ...temp, ...conversas, ...cacheApp].forEach((p) => criar(p));
+const cacheApp = [path.join(userData, 'GPUCache', 'data_0')];
+const chaveSenha = path.join(userData, 'Local State'); // chave da senha do e-mail: tem que ficar
+[...manter, ...temp, ...conversas, ...cacheApp, chaveSenha].forEach((p) => criar(p));
 
 const a = alvos(claude, userData);
 assert.ok(apagar(a.app) > 0);
 assert.ok(apagar(a.temporarios) > 0);
 assert.ok(apagar(a.conversas) > 0);
 
-for (const p of manter) assert.ok(fs.existsSync(p), `nao podia apagar: ${p}`);
+for (const p of [...manter, chaveSenha]) assert.ok(fs.existsSync(p), `nao podia apagar: ${p}`);
 for (const p of [...temp, ...conversas, ...cacheApp]) assert.ok(!fs.existsSync(p), `devia apagar: ${p}`);
 
 // Pastas que nao existem nao quebram nada

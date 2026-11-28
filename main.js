@@ -219,7 +219,7 @@ function limparAoFechar() {
 // ponytail: se reabrir o app nesses 10 s, o ajudante pode apagar cache recem-criado; o Chromium recria sozinho.
 const SCRIPT_LIMPEZA = `
 const fs = require('fs'), path = require('path'), d = process.argv[1];
-const manter = /^(config\\.json|dados|Singleton.*|lockfile)$/;
+const manter = /^(config\\.json|dados|Local State|Singleton.*|lockfile)$/;
 let n = 0;
 const t = setInterval(() => {
   let resta = 0;
@@ -346,7 +346,8 @@ const atualizarConexoes = () => { try { prepararClaude(lerConfig().pastaMae || o
 // Senha do e-mail: guardada criptografada pelo Windows (DPAPI); nunca em texto puro.
 function senhaEmail() {
   const c = integracoes().email?.senhaCripto;
-  try { return c ? safeStorage.decryptString(Buffer.from(c, 'base64')) : ''; } catch { return ''; }
+  try { return c ? safeStorage.decryptString(Buffer.from(c, 'base64')) : ''; }
+  catch (e) { console.error('senha do e-mail ilegivel (digite de novo em Conexões):', e.message); return ''; }
 }
 
 ipcMain.handle('clientes:ler', () => integracoes().clientes || []);
@@ -371,7 +372,7 @@ ipcMain.handle('clientes:salvar', (_e, lista) => {
 
 ipcMain.handle('email:ler', () => {
   const e = integracoes().email || {};
-  return { usuario: e.usuario || '', imap: e.imap || email.LOCAWEB.imap, smtp: e.smtp || email.LOCAWEB.smtp, leitura: e.leitura || 'clientes', envio: e.envio || 'desligado', senhaDefinida: !!e.senhaCripto };
+  return { usuario: e.usuario || '', imap: e.imap || email.LOCAWEB.imap, smtp: e.smtp || email.LOCAWEB.smtp, leitura: e.leitura || 'clientes', envio: e.envio || 'desligado', senhaDefinida: !!e.senhaCripto && !!senhaEmail(), senhaIlegivel: !!e.senhaCripto && !senhaEmail() };
 });
 // Confere o e-mail e a senha digitados ANTES de guardar e diz o que esta errado (o cliente nem sempre lembra a senha).
 ipcMain.handle('email:entrar', async (_e, d) => {

@@ -53,7 +53,7 @@ assert.ok(fs.existsSync(path.join(userData, 'config.json')), 'apagou configuraca
 assert.ok(!fs.existsSync(temp), 'nao apagou temporario do Claude');
 assert.ok(!fs.existsSync(conversa), 'nao apagou historico de conversa');
 // O ajudante de limpeza roda depois que o app fecha: espera ate 15 s.
-const sobras = () => fs.readdirSync(userData).filter((f) => !/^(config\.json|dados|Singleton.*|lockfile)$/.test(f));
+const sobras = () => fs.readdirSync(userData).filter((f) => !/^(config\.json|dados|Local State|Singleton.*|lockfile)$/.test(f));
 const fim = Date.now() + 15000;
 while (sobras().length && Date.now() < fim) spawnSync(process.execPath, ['-e', 'setTimeout(()=>{},500)']);
 assert.deepStrictEqual(sobras(), [], 'cache do app nao foi apagado depois de fechar');
