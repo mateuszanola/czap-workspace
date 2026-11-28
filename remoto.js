@@ -13,6 +13,9 @@ const ARQUIVOS = { // so estes arquivos de mobile/ sao servidos
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
   '/manifest.json': ['manifest.json', 'application/manifest+json'],
   '/icone.png': ['icone.png', 'image/png'],
+  '/icone-192.png': ['icone-192.png', 'image/png'],
+  '/icone-maskable.png': ['icone-maskable.png', 'image/png'],
+  '/apple-touch.png': ['apple-touch.png', 'image/png'],
   '/logo.svg': ['logo.svg', 'image/svg+xml', 'extra'], // vem de renderer/ (uma copia so)
   '/climb-selo.js': ['climb-selo.js', 'text/javascript; charset=utf-8', 'extra'],
 };

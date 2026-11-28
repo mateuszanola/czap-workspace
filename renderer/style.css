@@ -402,8 +402,8 @@ code { font: 13px var(--mono); color: var(--tinta); background: rgba(29, 33, 37,
 .md-tabela th { text-align: left; background: rgba(29, 33, 37, .06); font-weight: 600; }
 .md-tabela th, .md-tabela td { padding: 7px 11px; box-shadow: inset 0 -1px 0 rgba(29, 33, 37, .1); }
 /* passos (processos): uma linha discreta por ferramenta usada */
-.passo { align-self: stretch; margin-left: 38px; font-size: .88em; color: var(--tinta-2); }
-.passo summary { list-style: none; display: flex; align-items: center; gap: 9px; cursor: pointer; padding: 3px 0; }
+.passo { align-self: stretch; margin-left: 38px; padding: 7px 14px; border-radius: 10px; background: rgba(29, 33, 37, .045); font-size: .95em; color: var(--tinta-2); }
+.passo summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 2px 0; }
 .passo.sem-detalhe summary { cursor: default; }
 .passo summary::-webkit-details-marker { display: none; }
 .passo-icone { width: 14px; height: 14px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--sulco); }
@@ -413,9 +413,9 @@ code { font: 13px var(--mono); color: var(--tinta); background: rgba(29, 33, 37,
 .passo[data-estado="erro"] .passo-icone { background: var(--vermelho); box-shadow: none; }
 .passo[data-estado="espera"] .passo-icone { background: var(--ambar); box-shadow: 0 0 0 3px rgba(255, 180, 0, .3); }
 .passo-rotulo { overflow-wrap: anywhere; }
-.passo-detalhe, .passo-resultado { margin: 4px 0 6px 23px; padding: 8px 10px; border-radius: 8px; background: rgba(29, 33, 37, .06); font: .92em/1.45 var(--mono); white-space: pre-wrap; overflow-x: auto; max-height: 220px; overflow-y: auto; }
-.chat-nota { align-self: center; font-size: .85em; color: var(--tinta-3); text-align: center; max-width: 60ch; }
-.chat-nota.erro { color: var(--vermelho); }
+.passo-detalhe, .passo-resultado { margin: 6px 0 4px 24px; padding: 8px 10px; border-radius: 8px; background: rgba(29, 33, 37, .06); font: .92em/1.45 var(--mono); white-space: pre-wrap; overflow-x: auto; max-height: 220px; overflow-y: auto; }
+.chat-nota { align-self: stretch; margin-left: 38px; padding: 7px 14px; border-radius: 10px; background: rgba(29, 33, 37, .045); font-size: .95em; color: var(--tinta-2); text-align: left; overflow-wrap: anywhere; }
+.chat-nota.erro { color: var(--vermelho); background: rgba(156, 47, 29, .08); }
 .digitando-linha { align-items: center; } .digitando-linha .avatar { width: 26px; height: 26px; }
 .digitando { display: inline-flex; gap: 4px; padding: 8px 2px; }
 .digitando i { width: 6px; height: 6px; border-radius: 50%; background: var(--tinta-2); animation: digitando 1.2s ease-in-out infinite; }
@@ -426,15 +426,15 @@ code { font: 13px var(--mono); color: var(--tinta); background: rgba(29, 33, 37,
 .retomar-item:hover { background: #fff; } .retomar-item small { color: var(--tinta-3); }
 
 /* Pergunta do Claude com opcoes */
-.escolha { align-self: stretch; margin-left: 38px; padding: 12px 14px; border-radius: 12px; background: var(--chapa-alta); box-shadow: 0 0 0 1px rgba(255, 180, 0, .7), 0 1px 3px rgba(29, 33, 37, .1); display: flex; flex-direction: column; gap: 10px; }
+.escolha { align-self: stretch; margin-left: 38px; padding: 14px 16px; border-radius: 12px; background: var(--chapa-alta); box-shadow: 0 0 0 1px rgba(255, 180, 0, .7), 0 1px 3px rgba(29, 33, 37, .1); display: flex; flex-direction: column; gap: 10px; }
 .escolha.respondida { opacity: .6; box-shadow: 0 0 0 1px rgba(29, 33, 37, .12); }
 .escolha-q small { color: var(--tinta-3); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: .72em; }
-.escolha-titulo { font-weight: 600; margin: 2px 0 8px; }
-.escolha-ops { display: flex; flex-wrap: wrap; gap: 8px; }
-.escolha-op { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 0; border-radius: 10px; padding: 8px 12px; background: var(--chapa-clara); box-shadow: 0 0 0 1px rgba(29, 33, 37, .14); }
+.escolha-titulo { font-weight: 600; font-size: 1.05em; margin: 2px 0 10px; }
+.escolha-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.escolha-op { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; border: 0; border-radius: 10px; padding: 12px 16px; font-size: 1em; background: var(--chapa-clara); box-shadow: 0 0 0 1px rgba(29, 33, 37, .14); }
 .escolha-op:hover:not(:disabled) { background: #fff; } .escolha-op.marcada { background: var(--tinta); color: var(--chapa-alta); }
 .escolha-op span { font-size: .85em; opacity: .8; }
-.escolha-pular { align-self: flex-start; border: 0; background: none; padding: 2px 0; font-size: .85em; color: var(--tinta-2); text-decoration: underline; text-underline-offset: 3px; }
+.escolha-pular { align-self: flex-start; border: 0; background: none; padding: 2px 0; font-size: .95em; color: var(--tinta-2); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Enviar ao cliente */
 .canais { align-self: flex-start; margin-bottom: 14px; } .canais button { min-width: 96px; flex-direction: row; justify-content: center; }
@@ -442,8 +442,8 @@ code { font: 13px var(--mono); color: var(--tinta); background: rgba(29, 33, 37,
 .chip { border: 0; border-radius: 999px; padding: 6px 12px; background: var(--chapa-alta); box-shadow: 0 0 0 1px rgba(29, 33, 37, .14); font-size: 13px; text-align: left; }
 .chip:hover { background: #fff; }
 #env-texto { border: 1px solid rgba(29, 33, 37, .22); border-radius: var(--raio); background: var(--chapa-alta); padding: 8px 10px; resize: vertical; line-height: 1.4; }
-.passo-acao { align-self: flex-start; margin: -2px 0 2px 38px; border: 0; background: none; padding: 2px 0; font-size: .85em; font-weight: 600; color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(29, 33, 37, .35); }
-.passo-acao:hover { text-decoration-color: var(--tinta); }
+.passo-acao { align-self: stretch; margin: -6px 0 2px 38px; border: 0; border-radius: 10px; padding: 9px 14px; background: var(--chapa-alta); box-shadow: 0 0 0 1px rgba(29, 33, 37, .14); font-size: .95em; font-weight: 600; color: var(--tinta); text-align: center; }
+.passo-acao:hover { background: #fff; }
 
 /* Telas menores (notebook) */
 @media (max-width: 1240px) {

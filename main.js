@@ -534,6 +534,7 @@ function criarJanela() {
   const win = new BrowserWindow({
     width: Math.min(1280, area.width), height: Math.min(820, area.height), minWidth: 960, minHeight: 560,
     title: 'CZAP Workspace', backgroundColor: '#d5d8d3', show: false,
+    icon: path.join(__dirname, 'renderer', 'icone.png'), // icone da janela e da barra de tarefas
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, sandbox: true, nodeIntegration: false,
@@ -584,6 +585,7 @@ app.whenReady().then(() => {
   // Sobras da ultima vez (arquivos que estavam presos ao fechar).
   nucleo.apagar(grupos().app);
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
+  else app.dock?.setIcon(path.join(__dirname, 'renderer', 'icone.png')); // (desenvolvimento no macOS)
   const win = criarJanela();
   if (!SMOKE) ligarCelular();
   vigiarUso();
