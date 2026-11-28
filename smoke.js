@@ -17,7 +17,7 @@ const criar = (p) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.wr
 
 fs.mkdirSync(trabalho, { recursive: true });
 fs.mkdirSync(userData, { recursive: true });
-fs.writeFileSync(path.join(userData, 'config.json'), JSON.stringify({ pastaMae: trabalho }));
+fs.writeFileSync(path.join(userData, 'config.json'), JSON.stringify({ pastaMae: trabalho, modoConversa: 'terminal' })); // o terminal e testado primeiro; o chat, depois, no mesmo app
 const skill = path.join(claude, 'skills', 'skm-powertools-helper', 'SKILL.md');
 const memoria = path.join(claude, 'projects', 'x', 'memory', 'MEMORY.md');
 const temp = path.join(claude, 'shell-snapshots', 's.sh');
@@ -33,6 +33,7 @@ const r = spawnSync(exe, args, {
   env: {
     ...process.env,
     CZAP_SMOKE: png,
+    CZAP_CHAT_CMD: win ? `& '${process.execPath}' '${path.join(__dirname, 'fake-claude.js')}'` : `'${process.execPath}' '${path.join(__dirname, 'fake-claude.js')}'`,
     CZAP_SMOKE_USERDATA: userData,
     CLAUDE_CONFIG_DIR: claude,
     CZAP_CMD: win
@@ -43,14 +44,16 @@ const r = spawnSync(exe, args, {
 console.log(r.stdout, r.stderr);
 
 assert.ok(r.stdout.includes('SMOKE_PTY_OK'), 'o terminal nao respondeu');
-for (const p of ['', '-config', '-limpeza']) assert.ok(fs.statSync(png.replace(/\.png$/, `${p}.png`)).size > 5000, `print${p} vazio`);
+assert.ok(r.stdout.includes('SMOKE_CHAT_OK'), `o modo chat falhou: ${r.stdout.split('SMOKE_CHAT_FALHOU')[1]?.slice(0, 300)}`);
+assert.ok(!r.stdout.includes('RENDERER_ERRO'), `erro de JavaScript na tela: ${r.stdout.split('RENDERER_ERRO')[1]?.slice(0, 300)}`);
+for (const p of ['', '-entrada', '-entrada2', '-voo', '-chat-permissao', '-chat-pergunta', '-chat', '-enviar', '-config', '-limpeza', '-conexoes', '-ajuda']) assert.ok(fs.statSync(png.replace(/\.png$/, `${p}.png`)).size > 5000, `print${p} vazio`);
 assert.ok(fs.existsSync(skill), 'apagou skill');
 assert.ok(fs.existsSync(memoria), 'apagou memoria');
 assert.ok(fs.existsSync(path.join(userData, 'config.json')), 'apagou configuracao');
 assert.ok(!fs.existsSync(temp), 'nao apagou temporario do Claude');
 assert.ok(!fs.existsSync(conversa), 'nao apagou historico de conversa');
 // O ajudante de limpeza roda depois que o app fecha: espera ate 15 s.
-const sobras = () => fs.readdirSync(userData).filter((f) => !/^(config\.json|Singleton.*|lockfile)$/.test(f));
+const sobras = () => fs.readdirSync(userData).filter((f) => !/^(config\.json|dados|Singleton.*|lockfile)$/.test(f));
 const fim = Date.now() + 15000;
 while (sobras().length && Date.now() < fim) spawnSync(process.execPath, ['-e', 'setTimeout(()=>{},500)']);
 assert.deepStrictEqual(sobras(), [], 'cache do app nao foi apagado depois de fechar');

@@ -2,3 +2,5 @@ node_modules/
 dist/
 smoke*.png
 .impeccable/review/
+resources/whatsapp-bridge.exe
+whatsapp-bridge/whatsapp-bridge-dev

@@ -1,0 +1,29 @@
+{
+  "name": "CZAP Workspace",
+  "short_name": "CZAP",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1d2125",
+  "theme_color": "#d5d8d3",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icone.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icone-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
