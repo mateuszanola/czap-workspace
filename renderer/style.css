@@ -91,6 +91,8 @@ button { cursor: pointer; }
   position: relative; z-index: 1;
 }
 .logo { height: 22px; }
+.diag { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--raio); background: var(--chapa-alta); font: 500 13px/1.5 var(--sans); white-space: pre-wrap; box-shadow: 0 0 0 1px rgba(29, 33, 37, .1); }
+.versao-placa { margin-left: 10px; font: 500 11px/1 var(--sans); color: var(--tinta-3); }
 .modelo-placa {
   font: 500 13px/1 var(--gravado); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-2);
   padding-left: 14px; margin-left: 10px; box-shadow: inset 1px 0 0 var(--sulco), inset 2px 0 0 var(--brilho);

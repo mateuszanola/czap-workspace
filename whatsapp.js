@@ -123,14 +123,36 @@ function criar(cfg, buscar = fetch, ext = {}) {
     return { arquivo: alvo };
   }
 
+  // Chats diretos (nao grupo) e mensagens recebidas deste numero. Procura de varios jeitos, porque o WhatsApp guarda o mesmo contato
+  // ora pelo telefone, ora por um codigo interno (@lid), e a ponte nem sempre grava o mapa entre os dois.
+  function conversaDoNumero(db, whatsapp) {
+    const chave = pol.numero(whatsapp).slice(-8);
+    const lids = [...mapaLid()].filter(([, pn]) => pol.mesmoNumero(pn, whatsapp)).map(([lid]) => lid);
+    const jids = db.prepare('SELECT jid FROM chats').all().map((x) => x.jid)
+      .filter((j) => !ehGrupo(j) && (pol.mesmoNumero(numeroDoJid(j), whatsapp) || lids.includes(parte(j))));
+    const marcas = (l) => l.map(() => '?').join(',');
+    const cond = [`sender LIKE ?`]; const args = [`%${chave}`];
+    if (jids.length) { cond.push(`chat_jid IN (${marcas(jids)})`); args.push(...jids); }
+    if (lids.length) { cond.push(`sender IN (${marcas(lids)})`); args.push(...lids); }
+    const linhas = db.prepare(`SELECT timestamp FROM messages WHERE is_from_me = 0 AND chat_jid NOT LIKE '%@g.us' AND (${cond.join(' OR ')}) ORDER BY timestamp DESC LIMIT 200`).all(...args);
+    const datas = linhas.map((r) => Date.parse(String(r.timestamp).replace(' ', 'T'))).filter(Number.isFinite);
+    return { jids, recebidas: linhas.length, ultima: datas.length ? Math.max(...datas) : null };
+  }
   // Ja teve conversa? So vale se o cliente ja mandou mensagem alguma vez (nunca iniciar contato frio).
   function ultimaRecebida(c) {
     const db = abrir();
+    try { return conversaDoNumero(db, c.whatsapp).ultima; } finally { db.close(); }
+  }
+
+  // Para a tela de Conexoes: o que a ponte guardou e o que ela enxerga de cada cliente.
+  function diagnostico() {
+    const db = abrir();
     try {
-      const jids = db.prepare('SELECT jid FROM chats').all().map((x) => x.jid).filter((j) => !ehGrupo(j) && pol.mesmoNumero(numeroDoJid(j), c.whatsapp));
-      const datas = jids.map((j) => db.prepare('SELECT timestamp FROM messages WHERE chat_jid = ? AND is_from_me = 0 ORDER BY timestamp DESC LIMIT 1').get(j)?.timestamp)
-        .filter(Boolean).map((t) => Date.parse(String(t).replace(' ', 'T'))).filter(Number.isFinite);
-      return datas.length ? Math.max(...datas) : null;
+      const n = (sql) => db.prepare(sql).get().n;
+      return {
+        chats: n('SELECT COUNT(*) n FROM chats'), mensagens: n('SELECT COUNT(*) n FROM messages'), recebidas: n('SELECT COUNT(*) n FROM messages WHERE is_from_me = 0'), mapaLid: mapaLid().size,
+        clientes: cfg.clientes.filter((c) => c.whatsapp).map((c) => { const r = conversaDoNumero(db, c.whatsapp); return { nome: c.nome, chats: r.jids.length, recebidas: r.recebidas, ultima: r.ultima, marcado: c.conversou === true }; }),
+      };
     } finally { db.close(); }
   }
 
@@ -156,8 +178,9 @@ function criar(cfg, buscar = fetch, ext = {}) {
 
   // Todas as regras de seguranca do numero, antes de qualquer envio.
   function verificarEnvio(c, texto) {
-    const ultima = ultimaRecebida(c);
-    if (ultima == null) recusar(`${c.nome} nunca enviou mensagem para este número. Só respondo a quem já conversou com você, para não parecer spam. Peça para o cliente escrever primeiro.`);
+    // O usuario pode marcar que o cliente ja conversa com ele (quando o historico nao veio do celular): vale no lugar da conferencia.
+    const ultima = c.conversou === true ? agora() : ultimaRecebida(c);
+    if (ultima == null) recusar(`${c.nome} nunca enviou mensagem para este número (não achei nenhuma mensagem dele no que o programa guardou). Só respondo a quem já conversou com você, para não parecer spam. Se ele já conversa com você, marque “Já conversa comigo no WhatsApp” no cadastro do cliente, na aba Clientes; senão, peça para ele escrever primeiro.`);
     if (agora() - ultima > RECENTE) recusar(`a última mensagem de ${c.nome} para este número foi há mais de 180 dias. Conversa antiga parece contato frio; peça para o cliente escrever de novo.`);
     const L = limites(cfg.vinculadoEm, agora()), t = agora(), r = lerEnvios();
     const num = pol.numero(c.whatsapp);
@@ -235,7 +258,7 @@ function criar(cfg, buscar = fetch, ext = {}) {
     return { enviado: true, para: c.nome, arquivo: caminho };
   }
 
-  return { listarChats, listarMensagens, baixarMidia, enviar, enviarArquivo, resumoEnvios };
+  return { listarChats, listarMensagens, baixarMidia, enviar, enviarArquivo, resumoEnvios, diagnostico };
 }
 
 module.exports = { criar, resumoDeEnvios };

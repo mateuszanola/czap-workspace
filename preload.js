@@ -30,11 +30,13 @@ contextBridge.exposeInMainWorld('czap', {
   whatsapp: {
     info: () => ipcRenderer.invoke('wa:info'), ativar: (v) => ipcRenderer.invoke('wa:ativar', v),
     config: (c) => ipcRenderer.invoke('wa:config', c), desvincular: () => ipcRenderer.invoke('wa:desvincular'),
+    diagnostico: () => ipcRenderer.invoke('wa:diagnostico'),
     aoMudar: (fn) => ipcRenderer.on('wa:mudou', () => fn()),
   },
   verificarProvedor: (p) => ipcRenderer.invoke('provedor:verificar', p),
   lerPlano: () => ipcRenderer.invoke('plano:ler'),
   aoMudarPlano: (fn) => ipcRenderer.on('plano:mudou', () => fn()),
+  versao: () => ipcRenderer.invoke('app:versao'),
   chat: {
     abrir: (o) => ipcRenderer.invoke('chat:abrir', o),
     enviar: (id, t) => ipcRenderer.send('chat:enviar', id, t),
@@ -57,6 +59,7 @@ contextBridge.exposeInMainWorld('czap', {
   celular: {
     info: () => ipcRenderer.invoke('celular:info'),
     ativo: () => ipcRenderer.invoke('celular:ativo'),
+    diagnostico: () => ipcRenderer.invoke('wa:diagnostico'),
     ativar: (v) => ipcRenderer.invoke('celular:ativar', v),
     redes: (r) => ipcRenderer.invoke('celular:redes', r),
     host: (h) => ipcRenderer.invoke('celular:host', h),

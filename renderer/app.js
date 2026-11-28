@@ -667,6 +667,7 @@ async function abrirRetomar() {
   }) : [Object.assign(document.createElement('p'), { className: 'nota', textContent: 'Nenhuma conversa anterior nesta pasta. (Se o histórico é apagado ao fechar, ligue-o em Configurações.)' })]));
 }
 
+api.versao().then((v) => { $('#versao').textContent = `v${v}`; });
 document.querySelectorAll('[data-marca]').forEach((m) => m.replaceWith(window.criarMarca()));
 
 // ---------- Boas-vindas ----------
@@ -907,13 +908,17 @@ function desenharClientes() {
     d.innerHTML = `<div class="nome"><input data-k="nome" placeholder="Nome do cliente" aria-label="Nome do cliente"><button class="icone remover" title="Remover" aria-label="Remover cliente"><svg class="ic"><use href="#i-fechar"/></svg></button></div>
       <input data-k="whatsapp" placeholder="WhatsApp: (11) 98765-4321" aria-label="WhatsApp" inputmode="tel">
       <input data-k="email" placeholder="E-mail" aria-label="E-mail" type="email">
-      <input data-k="grupo" placeholder="Grupo do WhatsApp: id (xxx@g.us, mais seguro) ou nome exato" aria-label="Grupo do WhatsApp" style="grid-column:1/-1">`;
-    d.querySelectorAll('input').forEach((inp) => { inp.value = c[inp.dataset.k] || ''; inp.addEventListener('input', () => { c[inp.dataset.k] = inp.value; }); });
+      <input data-k="grupo" placeholder="Grupo do WhatsApp: id (xxx@g.us, mais seguro) ou nome exato" aria-label="Grupo do WhatsApp" style="grid-column:1/-1">
+      <label class="check" style="grid-column:1/-1" title="Use se o WhatsApp não trouxe o histórico deste cliente. Os limites de envio continuam valendo."><input data-k="conversou" type="checkbox"> Já conversa comigo no WhatsApp (liberar o envio mesmo sem histórico)</label>`;
+    d.querySelectorAll('input').forEach((inp) => {
+      if (inp.type === 'checkbox') { inp.checked = c[inp.dataset.k] === true; inp.addEventListener('change', () => { c[inp.dataset.k] = inp.checked; }); return; }
+      inp.value = c[inp.dataset.k] || ''; inp.addEventListener('input', () => { c[inp.dataset.k] = inp.value; });
+    });
     d.querySelector('.remover').addEventListener('click', () => { clientes.splice(i, 1); desenharClientes(); });
     box.appendChild(d);
   });
 }
-$('#cli-novo').addEventListener('click', () => { clientes.push({ nome: '', whatsapp: '', email: '', grupo: '' }); desenharClientes(); $('#cli-lista').lastElementChild.querySelector('input').focus(); });
+$('#cli-novo').addEventListener('click', () => { clientes.push({ nome: '', whatsapp: '', email: '', grupo: '', conversou: false }); desenharClientes(); $('#cli-lista').lastElementChild.querySelector('input').focus(); });
 $('#cli-salvar').addEventListener('click', async () => {
   try { clientes = await api.clientes.salvar(clientes); desenharClientes(); $('#cli-resultado').textContent = 'Clientes salvos.'; }
   catch (e) { $('#cli-resultado').textContent = limparErro(e); }
@@ -942,6 +947,15 @@ $('#wa-leitura').addEventListener('change', async (e) => {
   salvarWa();
 });
 $('#wa-envio').addEventListener('change', salvarWa);
+$('#wa-diag').addEventListener('click', async () => {
+  const box = $('#wa-diag-texto'); box.hidden = false; box.textContent = 'Verificando…';
+  const r = await api.whatsapp.diagnostico();
+  if (!r.ok) { box.textContent = r.erro; return; }
+  const data = (t) => (t ? new Date(t).toLocaleDateString('pt-BR') : 'nunca');
+  box.textContent = [`Guardado: ${r.chats} conversas, ${r.mensagens} mensagens (${r.recebidas} recebidas).`,
+    ...r.clientes.map((c) => `${c.nome}: ${c.recebidas} mensagens recebidas, última ${data(c.ultima)}${c.marcado ? ' (liberado manualmente)' : ''}${!c.recebidas && !c.marcado ? ' — sem histórico: marque “Já conversa comigo” na aba Clientes' : ''}`),
+    ...(r.mensagens < 20 ? ['O WhatsApp enviou pouco histórico. Para trazer mais, desvincule e conecte de novo (o celular manda o histórico na conexão).'] : [])].join('\n');
+});
 $('#wa-desvincular').addEventListener('click', async () => {
   if (!confirm('Desvincular o WhatsApp? A sessão e as mensagens guardadas aqui serão apagadas.')) return;
   await api.whatsapp.desvincular();

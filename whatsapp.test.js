@@ -69,6 +69,13 @@ const HORA_MS = 36e5;
   const antes = chamadas.length;
   await assert.rejects(wa.enviar({ cliente: 'Beta', texto: 'Oi' }), /Não enviei por segurança do número: Beta Ltda nunca enviou mensagem/, 'so escrevi eu, ele nunca respondeu');
   await assert.rejects(wa.enviar({ cliente: 'Gama', texto: 'Oi' }), /nunca enviou mensagem/, 'sem conversa nenhuma');
+  // cliente sem historico no banco: bloqueado; marcado como "ja conversa comigo": liberado (as demais regras valem)
+  const waMarcado = criar({ ...base, clientes: base.clientes.map((c) => (c.nome === 'Gama SA' ? { ...c, conversou: true } : c)) }, ponte, relogio);
+  await waMarcado.enviar({ cliente: 'Gama SA', texto: 'Bom dia, tudo bem? Segue a proposta atualizada conforme combinamos.' }).catch((e) => assert.ok(!/nunca enviou mensagem/.test(e.message), 'cliente marcado nao e bloqueado por falta de historico: ' + e.message));
+  const dg = wa.diagnostico();
+  assert.ok(dg.mensagens >= 7 && dg.mapaLid === 1, 'diagnostico conta mensagens e o mapa de contatos');
+  assert.strictEqual(dg.clientes.find((c) => c.nome === 'Zeta SA').recebidas, 1, 'diagnostico acha a conversa do @lid');
+  assert.strictEqual(dg.clientes.find((c) => c.nome === 'Gama SA').recebidas, 0);
   // contato identificado por @lid: a conversa aparece, o nome sai certo e ele conta como "ja escreveu"
   assert.ok(wa.listarChats({ busca: 'zeta' }).length === 1, 'chat @lid de cliente cadastrado deve aparecer');
   assert.strictEqual(wa.listarMensagens({ chat: 'Zeta' }).mensagens[0].de, 'Zeta SA');

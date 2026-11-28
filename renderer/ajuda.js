@@ -96,6 +96,11 @@ window.AJUDA = [
     '- No celular: WhatsApp, Aparelhos conectados, Conectar um aparelho, e aponte para o código da tela.',
     '- Depois de conectado, peça por exemplo: "Leia as últimas mensagens do cliente Alfa e me diga o que ele pediu".',
     'A conexão só funciona com o workspace aberto. Desvincular apaga a sessão e as mensagens guardadas.'] },
+  { secao: 'Clientes e conexões', titulo: 'O WhatsApp diz que o cliente nunca escreveu', texto: [
+    'O envio só é liberado para quem já escreveu para este número. Se o cliente já conversa com você mas o programa não achou as mensagens (o celular não mandou o histórico):',
+    '- Conexões, WhatsApp, Verificar histórico: mostra quantas mensagens o programa guardou de cada cliente.',
+    '- Aba Clientes: marque Já conversa comigo no WhatsApp no cadastro dele. Os limites de envio continuam valendo.',
+    '- Para trazer o histórico: Conexões, WhatsApp, Desvincular e conectar de novo com o QR. O celular manda o histórico na conexão.'] },
   { secao: 'Clientes e conexões', titulo: 'Proteção do número do WhatsApp', texto: [
     'Para o número não ser bloqueado, o envio é cauteloso e começa desligado. Quando ligado:',
     '- só envia para cliente cadastrado que já mandou mensagem para este número nos últimos 180 dias (nunca inicia conversa fria);',

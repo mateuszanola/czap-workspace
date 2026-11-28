@@ -13,7 +13,7 @@ const usoAoVivo = require('./usoaovivo');
 const { SessaoChat } = require('./chat');
 const pol = require('./politica');
 const email = require('./email');
-const { resumoDeEnvios } = require('./whatsapp');
+const { resumoDeEnvios, criar: criarWa } = require('./whatsapp');
 
 // Teste automatico (smoke.js): pasta de dados isolada, comando falso, sai sozinho.
 const SMOKE = process.env.CZAP_SMOKE;
@@ -173,6 +173,7 @@ ipcMain.handle('config:salvar', (_e, c) => {
   if (!!c.usoAoVivo !== !!usoAntes) ligarUsoAoVivo(); // so quando a opcao muda (Ctrl +/- salva a cada tecla)
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('config:mudou', c);
 });
+ipcMain.handle('app:versao', () => app.getVersion());
 ipcMain.handle('config:atalhosPadrao', () => ATALHOS_PADRAO);
 ipcMain.handle('pasta:escolher', async (e) => {
   const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: 'Escolha a pasta de trabalho', properties: ['openDirectory'] });
@@ -360,7 +361,7 @@ ipcMain.handle('clientes:salvar', (_e, lista) => {
     const chave = whatsapp && pol.numero(whatsapp).slice(-8);
     if (chave && vistos.has(chave)) throw new Error(`O número de ${nome} já está cadastrado em outro cliente.`);
     if (chave) vistos.add(chave);
-    limpa.push({ nome, whatsapp, email: mail, grupo });
+    limpa.push({ nome, whatsapp, email: mail, grupo, conversou: c.conversou === true });
   }
   integracoes().clientes = limpa;
   salvarInteg();
@@ -465,6 +466,11 @@ ipcMain.handle('wa:info', () => {
   const w = integracoes().whatsapp || {};
   return { ativo: !!w.ativo, status: wa.status, qr: wa.qr, erro: wa.erro, leitura: w.leitura || 'clientes', envio: w.envio || 'desligado',
     resumo: resumoDeEnvios(path.join(WA_DIR, 'envios.json'), w.vinculadoEm), novo: !!w.vinculadoEm && Date.now() - w.vinculadoEm < 7 * 864e5 };
+});
+ipcMain.handle('wa:diagnostico', () => {
+  const w = integracoes().whatsapp || {};
+  try { return { ok: true, ...criarWa({ db: path.join(WA_DIR, 'store', 'messages.db'), porta: w.porta, token: w.token, clientes: integracoes().clientes || [], leitura: w.leitura || 'clientes', envio: w.envio || 'desligado' }).diagnostico() }; }
+  catch (e) { return { ok: false, erro: 'Ainda não há mensagens guardadas. Conecte o WhatsApp e espere o histórico chegar.' }; }
 });
 ipcMain.handle('wa:ativar', (_e, ativo) => {
   const w = (integracoes().whatsapp ??= { porta: 18081, leitura: 'clientes', envio: 'desligado', token: remoto.novoToken() });
@@ -600,6 +606,7 @@ if (!unico) app.quit();
 app.on('second-instance', () => criarJanela());
 
 let saindo = false;
+let atualizando = false;
 app.on('before-quit', (e) => {
   if (saindo || !unico) return;
   saindo = true;
@@ -609,7 +616,8 @@ app.on('before-quit', (e) => {
   celular?.parar();
   pararPonte();
   // Espera os processos soltarem os arquivos, limpa e sai.
-  setTimeout(() => { limparAoFechar(); limparDepoisDeSair(); app.exit(0); }, 1200);
+  // Ao atualizar, nada pode ficar aberto segurando o .exe (o ajudante de limpeza e o proprio exe): o instalador nao consegue trocar o arquivo.
+  setTimeout(() => { limparAoFechar(); if (!atualizando) limparDepoisDeSair(); app.exit(0); }, atualizando ? 600 : 1200);
 });
 app.on('window-all-closed', () => app.quit());
 
@@ -626,7 +634,7 @@ app.whenReady().then(() => {
   setTimeout(() => {
     if (!SMOKE) { atualizarPlano(); setInterval(atualizarPlano, 10 * 60 * 1000); }
     ligarUsoAoVivo();
-    if (!SMOKE) { ligarPonte(); require('./atualizacao').iniciar(() => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())); }
+    if (!SMOKE) { ligarPonte(); require('./atualizacao').iniciar(() => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed()), () => { atualizando = true; }); }
   }, SMOKE ? 0 : 4000);
 
   if (SMOKE) {
