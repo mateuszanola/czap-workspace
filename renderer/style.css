@@ -92,7 +92,8 @@ button { cursor: pointer; }
 }
 .logo { height: 22px; }
 .diag { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--raio); background: var(--chapa-alta); font: 500 13px/1.5 var(--sans); white-space: pre-wrap; box-shadow: 0 0 0 1px rgba(29, 33, 37, .1); }
-.versao-rodape { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 500 12px/1 var(--sans); color: var(--tinta-2); pointer-events: none; }
+.versao-rodape { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 0; background: none; padding: 6px 10px; border-radius: 8px; font: 500 12px/1 var(--sans); color: var(--tinta-2); cursor: pointer; }
+.versao-rodape:hover { background: rgba(29, 33, 37, .07); color: var(--tinta); }
 .modelo-placa {
   font: 500 13px/1 var(--gravado); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-2);
   padding-left: 14px; margin-left: 10px; box-shadow: inset 1px 0 0 var(--sulco), inset 2px 0 0 var(--brilho);
@@ -497,3 +498,13 @@ code { font: 13px var(--mono); color: var(--tinta); background: rgba(29, 33, 37,
 @keyframes marca-corre-b { 0%, 100% { transform: none; } 50% { transform: translateX(-11px); } }
 @keyframes marca-pulsa { 0%, 100% { transform: none; opacity: 1; } 50% { transform: scale(1.18); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .marca path, .chat-vazio .marca, .aviso-display .marca { animation: none !important; } }
+
+/* popup centralizado (novidades) */
+.popup { margin: auto; width: min(520px, 92vw); max-height: 80vh; overflow-y: auto; padding: 26px 28px 22px; border: 0; border-radius: 16px; background: var(--chapa-clara); color: var(--tinta); box-shadow: 0 24px 60px rgba(29, 33, 37, .35); }
+.popup::backdrop { background: rgba(29, 33, 37, .45); }
+.popup[open] { animation: popup .3s var(--saida); }
+.popup h1 { margin: 0 0 14px; font-size: 22px; font-weight: 600; }
+.popup h2 { margin: 16px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
+.popup ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+.popup .linha { margin-top: 20px; justify-content: flex-end; }
+@keyframes popup { from { transform: translateY(12px) scale(.98); opacity: 0; } }

@@ -1,13 +1,13 @@
 {
   "name": "czap-workspace",
   "productName": "CZAP A.I Workspace",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "description": "Ambiente de trabalho com Claude Code da CZAP Engenharia",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node nucleo.test.js && node remoto.test.js && node escolha.test.js && node politica.test.js && node email.test.js && node whatsapp.test.js && node conexoes.test.js && node usoaovivo.test.js && node mascara.test.js && node chat.test.js && node conversa.test.js && node empacotamento.test.js",
+    "test": "node nucleo.test.js && node remoto.test.js && node escolha.test.js && node politica.test.js && node email.test.js && node whatsapp.test.js && node conexoes.test.js && node usoaovivo.test.js && node mascara.test.js && node chat.test.js && node conversa.test.js && node novidades.test.js && node empacotamento.test.js",
     "smoke": "node smoke.js",
     "build:whatsapp": "node build-whatsapp.js",
     "predist:win": "node build-whatsapp.js",

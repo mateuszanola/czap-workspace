@@ -17,7 +17,7 @@ const criar = (p) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.wr
 
 fs.mkdirSync(trabalho, { recursive: true });
 fs.mkdirSync(userData, { recursive: true });
-fs.writeFileSync(path.join(userData, 'config.json'), JSON.stringify({ pastaMae: trabalho, modoConversa: 'terminal', apagarConversasAoFechar: true })); // o terminal e testado primeiro; o chat, depois, no mesmo app
+fs.writeFileSync(path.join(userData, 'config.json'), JSON.stringify({ pastaMae: trabalho, modoConversa: 'terminal', apagarConversasAoFechar: true, ultimaVersaoVista: require('./package.json').version })); // o terminal e testado primeiro; o chat, depois, no mesmo app
 const skill = path.join(claude, 'skills', 'skm-powertools-helper', 'SKILL.md');
 const memoria = path.join(claude, 'projects', 'x', 'memory', 'MEMORY.md');
 const temp = path.join(claude, 'shell-snapshots', 's.sh');

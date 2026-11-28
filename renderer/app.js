@@ -670,6 +670,27 @@ async function abrirRetomar() {
 api.versao().then((v) => { $('#versao').textContent = `Versão ${v}`; });
 document.querySelectorAll('[data-marca]').forEach((m) => m.replaceWith(window.criarMarca()));
 
+// ---------- Novidades da versao ----------
+function mostrarNovidades(lista, atual) {
+  $('#nov-titulo').textContent = `CZAP A.I Workspace ${atual}: o que mudou`;
+  $('#nov-lista').replaceChildren(...lista.flatMap((n) => {
+    const ul = document.createElement('ul');
+    n.itens.forEach((t) => ul.append(Object.assign(document.createElement('li'), { textContent: t })));
+    return [...(lista.length > 1 ? [Object.assign(document.createElement('h2'), { textContent: `Versão ${n.versao}` })] : []), ul];
+  }));
+  $('#dlg-novidades').showModal();
+}
+async function avisarNovidades() {
+  const atual = await api.versao();
+  if (!cfg.pastaMae) { cfg.ultimaVersaoVista = atual; api.salvarConfig(cfg); return; } // primeira instalacao: nada a contar
+  if (cfg.ultimaVersaoVista === atual) return;
+  const lista = window.novidades.novidadesPara(cfg.ultimaVersaoVista, atual);
+  cfg.ultimaVersaoVista = atual; api.salvarConfig(cfg);
+  if (lista.length) mostrarNovidades(lista, atual);
+}
+$('#nov-ok').addEventListener('click', () => $('#dlg-novidades').close());
+$('#versao').addEventListener('click', async () => { const v = await api.versao(); mostrarNovidades(window.novidades.NOVIDADES.filter((n) => window.novidades.comparar(n.versao, v) <= 0).slice(0, 1), v); });
+
 // ---------- Boas-vindas ----------
 function mostrarBoasVindas() { $('#boas-vindas').hidden = false; $('#vazio').hidden = true; }
 $('#bv-escolher').addEventListener('click', async () => {
@@ -1103,4 +1124,5 @@ window.addEventListener('keydown', () => pousar(true), { once: true });
   renderAtalhos();
   renderPainel();
   if (cfg.pastaMae) { await inicioLiberado; if (!(await restaurarAbas())) novaAba(); } else mostrarBoasVindas();
+  setTimeout(avisarNovidades, 1200); // depois da entrada, sem atrapalhar
 })();
