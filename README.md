@@ -23,7 +23,7 @@ Desktop app for Windows, branded for CZAP Engenharia, that runs the real Claude 
   - Parar: interrompe o Claude.
   - Nova conversa: começa do zero e economiza tokens.
   - Resumir conversa: compacta o histórico e economiza tokens.
-  - Retomar anterior: volta para uma conversa antiga.
+  - Abrir conversa antiga: lista as conversas de antes desta pasta para continuar uma delas.
   - Tamanho da letra: `Ctrl +` e `Ctrl −`, ou em Configurações.
 - **Configurações**: pasta de trabalho, modelo padrão, tamanho da letra, apagar histórico ao fechar e edição dos atalhos (criar, renomear, reordenar, remover).
 - **Limpeza**: mostra o espaço usado e apaga na hora o cache do programa, os temporários do Claude e, se marcado, o histórico de conversas.
