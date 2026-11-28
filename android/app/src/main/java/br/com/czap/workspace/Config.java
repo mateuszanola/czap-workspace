@@ -47,8 +47,16 @@ final class Config {
         p.edit().remove("urls").remove("token").apply();
     }
 
-    /** QR do workspace: {"v":1,"urls":["http://192.168.0.10:8787",...],"t":"codigo"}. false se nao for um QR do CZAP. */
+    /** QR do workspace: link https do Tailscale (acima) ou, pelo Wi-Fi: {"v":1,"urls":["http://192.168.0.10:8787",...],"t":"codigo"}. false se nao for um QR do CZAP. */
     boolean lerQr(String texto) {
+        // QR unico do workspace (o mesmo do iPhone): https://nome-do-pc.xxxx.ts.net/?t=codigo
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^https://([A-Za-z0-9.-]{3,100})(:[0-9]{2,5})?/?[?#]t=([A-Za-z0-9_-]{16,128})$").matcher(texto.trim());
+        if (m.matches()) {
+            List<String> um = new ArrayList<>();
+            um.add("https://" + m.group(1) + (m.group(2) == null ? "" : m.group(2)));
+            p.edit().putString("urls", new JSONArray(um).toString()).putString("token", m.group(3)).apply();
+            return true;
+        }
         try {
             JSONObject o = new JSONObject(texto);
             if (o.getInt("v") != 1) return false;

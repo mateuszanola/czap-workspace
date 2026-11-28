@@ -3,10 +3,16 @@ const ESTADO = { iniciando: 'Abrindo…', trabalhando: 'Trabalhando…', precisa
 let token = '', abas = [], aberta = null, uso = null, conectado = false;
 
 try {
-  const m = /#t=([\w-]+)/.exec(location.hash);
-  if (m) { localStorage.setItem('czap-token', m[1]); history.replaceState(null, '', '/'); }
-  token = localStorage.getItem('czap-token') || '';
-} catch { /* sem armazenamento */ }
+  const m = /[?#&]t=([\w-]+)/.exec(location.search + location.hash);
+  if (m) localStorage.setItem('czap-token', m[1]);
+  token = (m && m[1]) || localStorage.getItem('czap-token') || '';
+} catch { const m = /[?#&]t=([\w-]+)/.exec(location.search + location.hash); token = m ? m[1] : ''; }
+// Sem armazenamento compartilhado no iPhone (o atalho da Tela de Inicio nao enxerga o do Safari): o codigo
+// fica no endereco da pagina e no manifesto, e o atalho ja abre conectado.
+if (token) {
+  try { history.replaceState(null, '', '/?t=' + token); } catch { /* ok */ }
+  const mf = document.querySelector('link[rel=manifest]'); if (mf) mf.href = '/manifest.json?t=' + encodeURIComponent(token);
+}
 
 const aviso = (t) => { $('#aviso').textContent = t || ''; $('#aviso').hidden = !t; };
 const api = (caminho, corpo) => fetch(caminho, { method: corpo ? 'POST' : 'GET', headers: { 'x-token': token, 'content-type': 'application/json' }, body: corpo && JSON.stringify(corpo) })
@@ -190,6 +196,7 @@ $('#letra-menor').onclick = () => passo(-1);
 $('#letra-maior').onclick = () => passo(1);
 $('#cfg').onclick = async () => {
   $('#cfg-avisos').disabled = !temPush && !nativo;
+  $('#cfg-avisos-dica').hidden = temPush || nativo;
   $('#cfg-avisos').checked = nativo ? window.CZAP.avisos() : !!(await assinatura()) && Notification.permission === 'granted';
   $('#dlg-cfg').showModal();
 };
@@ -213,9 +220,10 @@ const inicioLiberado = new Promise((r) => { liberarInicio = r; }); // a conexao 
 (async function entrada() {
   const el = $('#entrada'), caixa = $('#entrada-logo');
   const fim = () => { document.body.classList.remove('entrando'); el.remove(); liberarInicio(); };
+  setTimeout(fim, 5000); // nunca deixa a tela de abertura cobrindo os botoes
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   try {
-    const doc = new DOMParser().parseFromString(await (await fetch('/logo.svg')).text(), 'image/svg+xml');
+    const doc = new DOMParser().parseFromString(await (await fetch('/logo.svg', { signal: AbortSignal.timeout(2500) })).text(), 'image/svg+xml');
     const vb = doc.documentElement.getAttribute('viewBox'), pecas = ['c', 'z1', 'z2', 'a', 'p'];
     // cada peca vira um svg proprio (uma camada so dela): so transform e opacity animam, sem repintar o desenho
     doc.querySelectorAll('path').forEach((p, i) => {

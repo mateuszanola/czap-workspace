@@ -24,6 +24,16 @@ window.AJUDA = [
   { secao: 'Primeiros passos', titulo: 'Responder pedidos de permissão', texto: [
     'Quando o Claude quer criar, alterar ou apagar algo, aparece uma faixa âmbar acima da caixa de mensagem. Leia o que ele pede e toque em Sim, pode fazer ou Não.',
     'Isso também aparece no celular e chega como aviso, se você ligou o acesso pelo celular.'] },
+  { secao: 'Primeiros passos', titulo: 'Nível de permissão e modo do Claude', texto: [
+    'Ao lado do nome da conversa, o campo Permissão define o quanto o Claude pode fazer sem perguntar. Vale para a conversa aberta e vira o padrão das próximas.',
+    '- Perguntar sempre: pede sua confirmação para criar, alterar ou rodar qualquer coisa (o mais seguro).',
+    '- Aceitar edições de arquivos: edita e cria arquivos sem perguntar; o resto continua pedindo.',
+    '- Automático: o Claude decide sozinho e só pergunta quando algo é arriscado.',
+    '- Só planejar: ele estuda e monta um plano, sem alterar nada. Quando o plano estiver pronto, ele pergunta se pode executar.',
+    'Enviar WhatsApp ou e-mail continua dependendo da sua confirmação nos modos que perguntam. Em Automático, confira com cuidado os pedidos de envio.'] },
+  { secao: 'Primeiros passos', titulo: 'Suas conversas ficam salvas', texto: [
+    'Ao fechar e abrir o programa, as conversas que estavam abertas voltam com o que já foi dito, e você continua de onde parou. Cada conversa só “acorda” o Claude quando você clica nela (isso poupa memória).',
+    'Para não guardar nada, ligue em Configurações: Apagar o histórico de conversas ao fechar o programa.'] },
   { secao: 'Modelo e economia', titulo: 'Haiku, Sonnet e Opus', texto: [
     '- Haiku: rápido e econômico, para tarefas simples.',
     '- Sonnet: equilibrado, o padrão recomendado.',
@@ -39,7 +49,7 @@ window.AJUDA = [
     '- Parar: interrompe o que o Claude está fazendo (ou tecle Esc).',
     '- Começar do zero: apaga o que foi dito nesta conversa e começa de novo. Economiza tokens.',
     '- Resumir conversa: compacta o histórico e gasta menos daí para frente.',
-    '- Abrir conversa antiga: lista as conversas de antes desta pasta para você continuar (precisa do histórico ligado em Configurações).',
+    '- Abrir conversa antiga: lista as conversas de antes desta pasta, com as mensagens, para você continuar (precisa do histórico guardado).',
     'O botão Parar só aparece enquanto o Claude está trabalhando.'] },
   { secao: 'Modelo e economia', titulo: 'Uso da conta (sessão e semana)', texto: [
     'Na coluna da esquerda, Uso da conta mostra o plano da sua assinatura (por exemplo, Max 20x) e quanto do limite dele já foi usado: a sessão de 5 horas e a semana, com a hora em que reiniciam.',
@@ -70,7 +80,7 @@ window.AJUDA = [
     '- O Claude sempre mostra o texto final e só envia depois da sua confirmação.',
     '- Se o canal não estiver conectado ou o envio estiver desligado, a tela avisa e leva você para Conexões.'] },
   { secao: 'Clientes e conexões', titulo: 'Cadastrar clientes', texto: [
-    'Conexões, Clientes. Para cada cliente: nome, WhatsApp (com DDD), e-mail e, se quiser, o grupo do WhatsApp. Para o grupo, prefira o id (termina em @g.us; o Claude mostra na lista de chats): o nome sozinho pode ser copiado por outra pessoa.',
+    'Botão Clientes (no topo). Para cada cliente: nome, WhatsApp (com DDD), e-mail e, se quiser, o grupo do WhatsApp. Para o grupo, prefira o id (termina em @g.us; o Claude mostra na lista de chats): o nome sozinho pode ser copiado por outra pessoa.',
     'O Claude só lê e escreve para quem está na lista. Quem não estiver precisa ser cadastrado antes.'] },
   { secao: 'Clientes e conexões', titulo: 'Conectar o WhatsApp', texto: [
     '- Conexões, WhatsApp, marque Conectar ao WhatsApp.',
@@ -94,14 +104,15 @@ window.AJUDA = [
     'O celular vê as conversas, manda pedidos por texto ou voz, responde permissões e recebe aviso quando uma tarefa termina. Só funciona com o workspace aberto no computador.',
     '- Instale o Tailscale (tailscale.com) no computador e no celular, com a mesma conta.',
     '- No painel do Tailscale, ligue HTTPS Certificates (uma vez só, em DNS).',
-    '- Conexões, Celular: ative, clique em Preparar acesso e escaneie o código com o celular.',
-    '- No Chrome do celular, toque em Instalar app e depois em Ativar avisos.',
+    '- Conexões, Celular: ative, clique em Gerar código e aponte a câmera do celular para ele.',
+    '- iPhone: no Safari, Compartilhar, Adicionar à Tela de Início, e abra sempre pelo ícone criado. Depois, em ⚙, ligue os avisos.',
+    '- Android: instale o app CZAP Workspace (APK), toque em Escanear QR e aponte para o mesmo código.',
     '- Para desligar os avisos de uma conversa, use o sino ao lado do nome dela.',
     'Para tirar o acesso de um celular, use Gerar novo código: todos os aparelhos antigos são desconectados.'] },
   { secao: 'Privacidade e limpeza', titulo: 'O que é apagado ao fechar', texto: [
     'Ao fechar, o programa apaga sozinho: o cache do programa, os temporários do Claude e, se estiver ligado em Configurações, o histórico de conversas.',
     'Nunca toca em: skills, configurações, login do Claude e arquivos de trabalho.',
-    'As conexões (sessão do WhatsApp, e-mail e celular) ficam guardadas para você não ter que conectar de novo. Para apagar, use Desvincular, Remover e-mail ou Gerar novo código.'] },
+    'As conexões (sessão do WhatsApp, e-mail e celular) e as conversas (se o histórico não for apagado) ficam guardadas para você não ter que conectar de novo. Para apagar, use Desvincular, Remover e-mail ou Gerar novo código.'] },
   { secao: 'Privacidade e limpeza', titulo: 'Limpar agora', texto: [
     'Em Configurações, o botão Limpar agora mostra o espaço usado e apaga na hora o cache, os temporários e, se marcado, o histórico. As conversas abertas são encerradas.'] },
   { secao: 'Teclado', titulo: 'Atalhos de teclado', texto: [

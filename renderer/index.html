@@ -54,6 +54,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <span class="modelo-placa">Workspace</span>
     <span class="espaco"></span>
     <button id="nova-aba" class="botao escuro" title="Nova conversa (Ctrl+T)"><svg class="ic"><use href="#i-mais"/></svg>Nova conversa</button>
+    <button id="btn-clientes" class="botao fantasma"><svg class="ic"><use href="#i-cliente"/></svg>Clientes</button>
     <button id="btn-conexoes" class="botao fantasma"><svg class="ic"><use href="#i-conexoes"/></svg>Conexões</button>
     <button id="btn-config" class="botao fantasma"><svg class="ic"><use href="#i-ajustes"/></svg>Configurações</button>
   </header>
@@ -81,6 +82,14 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       <input id="titulo" class="titulo" aria-label="Nome da conversa" spellcheck="false" maxlength="60">
       <span id="estado-ativo" class="estado-ativo" role="status"><span class="led"></span><b></b></span>
       <button id="sino" class="icone" aria-pressed="true" aria-label="Avisos no celular desta conversa"><svg class="ic"><use href="#i-sino"/></svg></button>
+      <label id="permissao-campo" class="permissao" title="Perguntar sempre: confirma tudo. Aceitar edições: edita arquivos sem perguntar. Automático: só pergunta o arriscado. Só planejar: não altera nada."><span>Permissão</span>
+        <select id="permissao" aria-label="Nível de permissão desta conversa">
+          <option value="manual">Perguntar sempre</option>
+          <option value="acceptEdits">Aceitar edições</option>
+          <option value="auto">Automático</option>
+          <option value="plan">Só planejar</option>
+        </select>
+      </label>
       <div id="modelo" class="seletor" role="radiogroup" aria-label="Modelo desta conversa">
         <button role="radio" data-modelo="haiku" title="Rápido e econômico, para tarefas simples">Haiku<small>econômico</small></button>
         <button role="radio" data-modelo="sonnet" title="Equilibrado, o padrão recomendado">Sonnet<small>padrão</small></button>
@@ -176,6 +185,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     </div>
     <footer class="gaveta-base">
       <button id="env-conexoes" class="botao fantasma" hidden>Abrir Conexões</button>
+      <button id="env-clientes" class="botao fantasma" hidden>Abrir Clientes</button>
       <button class="botao fantasma" data-fechar>Cancelar</button>
       <button id="env-enviar" class="botao escuro">Pedir ao Claude para enviar</button>
     </footer>
@@ -262,6 +272,25 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     </footer>
   </dialog>
 
+  <!-- Clientes -->
+  <dialog id="dlg-clientes" class="gaveta">
+    <header class="gaveta-topo">
+      <h1>Clientes</h1>
+      <button class="icone" data-fechar aria-label="Fechar"><svg class="ic"><use href="#i-fechar"/></svg></button>
+    </header>
+    <div class="gaveta-corpo" tabindex="-1" autofocus>
+      <section id="sec-clientes">
+        <p class="dica">O Claude só lê e escreve para quem está nesta lista. Para o WhatsApp, o cliente também precisa já ter conversado com este número.</p>
+        <div id="cli-lista"></div>
+        <div class="linha">
+          <button id="cli-novo" class="botao contorno pequeno"><svg class="ic"><use href="#i-mais"/></svg>Novo cliente</button>
+          <button id="cli-salvar" class="botao escuro pequeno">Salvar clientes</button>
+        </div>
+        <p id="cli-resultado" class="resultado" role="status"></p>
+      </section>
+    </div>
+  </dialog>
+
   <!-- Conexoes -->
   <dialog id="dlg-conexoes" class="gaveta">
     <header class="gaveta-topo">
@@ -274,43 +303,30 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
         <p class="dica">Veja as conversas, mande pedidos e receba aviso quando uma tarefa terminar. Funciona com o workspace aberto.</p>
         <label class="check"><input id="cel-ativo" type="checkbox"> Ativar acesso pelo celular</label>
         <div id="cel-corpo" hidden>
-          <div class="campo">
-            <span>Por onde o celular chega aqui</span>
-            <label class="check"><input id="cel-wifi" type="checkbox"> Pelo Wi-Fi da mesma rede (casa ou escritório)</label>
-            <label class="check"><input id="cel-ts" type="checkbox"> De qualquer lugar, pelo Tailscale <small id="cel-ts-estado" class="nota"></small></label>
-          </div>
-          <h3 class="sub">Android</h3>
-          <ol class="dica passos">
-            <li>Instale o app <b>CZAP Workspace</b> (arquivo APK) no celular.</li>
-            <li>Abra o app, toque em <b>Escanear QR</b> e aponte para este código.</li>
+          <ol class="passos-guia">
+            <li><b>Instale o Tailscale</b> neste computador e no celular (tailscale.com/download) e entre na mesma conta nos dois. <span id="cel-ts-estado" class="estado-ts"></span></li>
+            <li><b>Ligue o HTTPS</b> (uma vez só): em login.tailscale.com, aba <b>DNS</b>, role até <b>HTTPS Certificates</b> e clique em <b>Enable</b>.</li>
+            <li><b>Gere o código</b> abaixo e aponte a câmera do celular para ele.
+              <div class="linha"><button id="cel-preparar" class="botao escuro pequeno">Gerar código</button></div>
+              <span id="cel-qr" class="qr-caixa" hidden></span>
+            </li>
+            <li><b>iPhone:</b> o link abre no Safari. Toque em Compartilhar, depois em <b>Adicionar à Tela de Início</b>, e use sempre o ícone criado.<br>
+              <b>Android:</b> instale o app CZAP Workspace (arquivo APK), toque em <b>Escanear QR</b> e aponte para este mesmo código.</li>
           </ol>
-          <span id="cel-qr-android" class="qr-caixa" hidden></span>
-          <p id="cel-enderecos" class="nota"></p>
-          <details class="avancado"><summary>iPhone (pelo Safari)</summary>
-            <ol class="dica passos">
-              <li>Instale o Tailscale (tailscale.com) neste computador e no iPhone, na mesma conta.</li>
-              <li>No painel do Tailscale (aba DNS), ligue <b>HTTPS Certificates</b>, uma vez só.</li>
-              <li>Clique em <b>Preparar acesso</b> aqui e escaneie o código abaixo com a câmera do iPhone.</li>
-              <li>No Safari: Compartilhar, <b>Adicionar à Tela de Início</b>. Abra o ícone e, em ⚙, ligue os avisos.</li>
-            </ol>
-            <label class="campo"><span>Nome deste computador no Tailscale</span><input id="cel-host" placeholder="meu-pc.xxxx.ts.net" spellcheck="false"></label>
-            <div class="linha"><button id="cel-preparar" class="botao contorno pequeno">Preparar acesso</button></div>
-            <span id="cel-qr" class="qr-caixa" hidden></span>
-          </details>
-          <div class="linha"><button id="cel-renovar" class="botao fantasma pequeno" title="Gera outro código e desconecta os celulares que já estavam conectados">Gerar novo código</button></div>
           <p id="cel-resultado" class="resultado" role="status"></p>
           <p id="cel-aparelhos" class="nota"></p>
+          <details class="avancado"><summary>Opções avançadas</summary>
+            <label class="campo"><span>Nome deste computador no Tailscale</span><input id="cel-host" placeholder="meu-pc.xxxx.ts.net" spellcheck="false"></label>
+            <div class="campo">
+              <span>Por onde o celular pode chegar</span>
+              <label class="check"><input id="cel-wifi" type="checkbox"> Pelo Wi-Fi da mesma rede (sem Tailscale; só Android)</label>
+              <label class="check"><input id="cel-ts" type="checkbox"> Pelo Tailscale</label>
+            </div>
+            <span id="cel-qr-android" class="qr-caixa" hidden></span>
+            <p id="cel-enderecos" class="nota"></p>
+            <div class="linha"><button id="cel-renovar" class="botao fantasma pequeno" title="Gera outro código e desconecta os celulares que já estavam conectados">Gerar novo código (desconecta os celulares)</button></div>
+          </details>
         </div>
-      </section>
-      <section id="sec-clientes">
-        <h2 class="legenda">Clientes</h2>
-        <p class="dica">O Claude só lê e escreve para quem está nesta lista. Para o WhatsApp, o cliente também precisa já ter conversado com este número.</p>
-        <div id="cli-lista"></div>
-        <div class="linha">
-          <button id="cli-novo" class="botao contorno pequeno"><svg class="ic"><use href="#i-mais"/></svg>Novo cliente</button>
-          <button id="cli-salvar" class="botao escuro pequeno">Salvar clientes</button>
-        </div>
-        <p id="cli-resultado" class="resultado" role="status"></p>
       </section>
       <section id="sec-whatsapp">
         <h2 class="legenda">WhatsApp</h2>

@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld('czap', {
     responder: (id, pedido, ok, extra) => ipcRenderer.send('chat:responder', id, pedido, ok, extra),
     interromper: (id) => ipcRenderer.send('chat:interromper', id),
     modelo: (id, m) => ipcRenderer.send('chat:modelo', id, m),
+    permissao: (id, m) => ipcRenderer.send('chat:permissao', id, m),
+    historico: (sid) => ipcRenderer.invoke('chat:historico', sid),
     fechar: (id) => ipcRenderer.send('chat:fechar', id),
     sessoes: () => ipcRenderer.invoke('chat:sessoes'),
     aoEvento: (fn) => ipcRenderer.on('chat:evento', (_e, id, ev) => fn(id, ev)),

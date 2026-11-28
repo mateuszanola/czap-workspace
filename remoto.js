@@ -79,6 +79,12 @@ function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso =
     const ip = req.socket.remoteAddress;
     const url = new URL(req.url, 'http://x');
     res.setHeader('x-content-type-options', 'nosniff');
+    if (req.method === 'GET' && url.pathname === '/manifest.json' && igual(url.searchParams.get('t') || '', estado.token)) {
+      let m; try { m = JSON.parse(fs.readFileSync(path.join(pasta, 'manifest.json'), 'utf8')); } catch { return json(res, 404, { erro: 'nao encontrado' }); }
+      m.start_url = `/?t=${estado.token}`; // o atalho abre ja com o codigo
+      res.writeHead(200, { 'content-type': 'application/manifest+json', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify(m));
+    }
     if (req.method === 'GET' && ARQUIVOS[url.pathname]) {
       const [nome, tipo, origem] = ARQUIVOS[url.pathname];
       let corpo;

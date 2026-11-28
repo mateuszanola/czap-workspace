@@ -15,29 +15,34 @@ const HORA_MS = 36e5;
   const db = new DatabaseSync(dbp);
   db.exec(`CREATE TABLE chats (jid TEXT PRIMARY KEY, name TEXT, last_message_time TIMESTAMP);
     CREATE TABLE messages (id TEXT, chat_jid TEXT, sender TEXT, content TEXT, timestamp TIMESTAMP, is_from_me BOOLEAN, media_type TEXT, filename TEXT, url TEXT, media_key BLOB, file_sha256 BLOB, file_enc_sha256 BLOB, file_length INTEGER, PRIMARY KEY (id, chat_jid));
-    INSERT INTO chats VALUES ('5511922223333@s.whatsapp.net','Epsilon','2025-01-01 10:00:00'),('5511955556666@s.whatsapp.net','Beta','2026-11-28 07:00:00'),('5511944443333@s.whatsapp.net','Delta','2026-11-28 06:00:00'),('5511987654321@s.whatsapp.net','Fulano Alfa','2026-11-28 10:00:00'),('5511911112222@s.whatsapp.net','Estranho','2026-11-28 09:00:00'),('120363@g.us','Obra Alfa 2026','2026-11-28 08:00:00'),('120364@g.us','Familia','2026-11-27 08:00:00');
+    INSERT INTO chats VALUES ('5511922223333@s.whatsapp.net','Epsilon','2025-01-01 10:00:00'),('5511955556666@s.whatsapp.net','Beta','2026-11-28 07:00:00'),('5511944443333@s.whatsapp.net','Delta','2026-11-28 06:00:00'),('5511987654321@s.whatsapp.net','Fulano Alfa','2026-11-28 10:00:00'),('5511911112222@s.whatsapp.net','Estranho','2026-11-28 09:00:00'),('208833@lid','Zeta','2026-11-28 09:30:00'),('120363@g.us','Obra Alfa 2026','2026-11-28 08:00:00'),('120364@g.us','Familia','2026-11-27 08:00:00');
     INSERT INTO messages (id,chat_jid,sender,content,timestamp,is_from_me,media_type,filename) VALUES
       ('m1','5511987654321@s.whatsapp.net','5511987654321','Oi, manda o memorial','2026-11-28 09:55:00',0,NULL,NULL),
       ('m2','5511987654321@s.whatsapp.net','5511987654321','','2026-11-28 09:56:00',0,'document','planta.pdf'),
       ('e1','5511922223333@s.whatsapp.net','5511922223333','Oi','2025-01-01 10:00:00',0,NULL,NULL),
       ('b1','5511955556666@s.whatsapp.net','eu','Ola, tudo bem?','2026-11-28 07:00:00',1,NULL,NULL),
       ('d1','5511944443333@s.whatsapp.net','5511944443333','Oi','2026-11-28 06:00:00',0,NULL,NULL),
+      ('z1','208833@lid','208833','Bom dia, preciso do laudo','2026-11-28 09:30:00',0,NULL,NULL),
       ('m3','5511911112222@s.whatsapp.net','5511911112222','segredo','2026-11-28 09:00:00',0,NULL,NULL);`);
   db.close();
+  // banco de sessao da ponte: codigo interno (@lid) -> telefone
+  const ds = new DatabaseSync(path.join(raiz, 'whatsapp.db'));
+  ds.exec("CREATE TABLE whatsmeow_lid_map (lid TEXT PRIMARY KEY, pn TEXT UNIQUE); INSERT INTO whatsmeow_lid_map VALUES ('208833','5511977778888');");
+  ds.close();
 
   const chamadas = [];
   const ponte = async (url, init) => { chamadas.push({ url, ...JSON.parse(init.body), token: init.headers['x-token'] }); return { ok: true, status: 200, json: async () => ({ success: true, filename: 'planta.pdf', path: path.join(raiz, 'planta.pdf') }) }; };
   fs.writeFileSync(path.join(raiz, 'planta.pdf'), 'pdf');
-  const base = { db: dbp, porta: 18080, token: 'tok', arquivoEnvios: path.join(raiz, 'envios.json'), clientes: [{ nome: 'Alfa Energia', whatsapp: '(11) 98765-4321', grupo: 'Obra Alfa 2026' }, { nome: 'Beta Ltda', whatsapp: '11955556666' }, { nome: 'Gama SA', whatsapp: '11933334444' }, { nome: 'Delta Eng', whatsapp: '11944443333' }, { nome: 'Epsilon Ltda', whatsapp: '11922223333' }, { nome: 'Familia Obra', whatsapp: '', grupo: '120364@g.us' }], leitura: 'clientes', envio: 'ligado', pastaAnexos: path.join(trab, 'Anexos'), pastaTrabalho: trab };
+  const base = { db: dbp, porta: 18080, token: 'tok', arquivoEnvios: path.join(raiz, 'envios.json'), clientes: [{ nome: 'Alfa Energia', whatsapp: '(11) 98765-4321', grupo: 'Obra Alfa 2026' }, { nome: 'Beta Ltda', whatsapp: '11955556666' }, { nome: 'Zeta SA', whatsapp: '11977778888' }, { nome: 'Gama SA', whatsapp: '11933334444' }, { nome: 'Delta Eng', whatsapp: '11944443333' }, { nome: 'Epsilon Ltda', whatsapp: '11922223333' }, { nome: 'Familia Obra', whatsapp: '', grupo: '120364@g.us' }], leitura: 'clientes', envio: 'ligado', pastaAnexos: path.join(trab, 'Anexos'), pastaTrabalho: trab };
   let t = Date.UTC(2026, 10, 28, 15, 0, 0);
   const relogio = { agora: () => t, esperar: async () => {} };
   const wa = criar(base, ponte, relogio);
   const avanca = (ms) => { t += ms; };
 
   // leitura: so cliente e grupo do cliente
-  assert.deepStrictEqual(wa.listarChats().map((c) => c.nome), ['Alfa Energia', 'Obra Alfa 2026', 'Beta Ltda', 'Delta Eng', 'Familia', 'Epsilon Ltda'], 'conversa direta e grupo do cliente');
+  assert.deepStrictEqual(wa.listarChats().map((c) => c.nome), ['Alfa Energia', 'Zeta SA', 'Obra Alfa 2026', 'Beta Ltda', 'Delta Eng', 'Familia', 'Epsilon Ltda'], 'conversa direta e grupo do cliente');
   assert.ok(!JSON.stringify(wa.listarChats()).includes('Estranho'));
-  assert.strictEqual(criar({ ...base, leitura: 'tudo' }, ponte, relogio).listarChats().length, 7, 'modo tudo');
+  assert.strictEqual(criar({ ...base, leitura: 'tudo' }, ponte, relogio).listarChats().length, 8, 'modo tudo');
   const msgs = wa.listarMensagens({ chat: 'Alfa Energia' });
   assert.deepStrictEqual(msgs.mensagens.map((m) => m.id), ['m1', 'm2'], 'em ordem de hora');
   assert.strictEqual(msgs.mensagens[0].de, 'Alfa Energia');
@@ -64,6 +69,10 @@ const HORA_MS = 36e5;
   const antes = chamadas.length;
   await assert.rejects(wa.enviar({ cliente: 'Beta', texto: 'Oi' }), /Não enviei por segurança do número: Beta Ltda nunca enviou mensagem/, 'so escrevi eu, ele nunca respondeu');
   await assert.rejects(wa.enviar({ cliente: 'Gama', texto: 'Oi' }), /nunca enviou mensagem/, 'sem conversa nenhuma');
+  // contato identificado por @lid: a conversa aparece, o nome sai certo e ele conta como "ja escreveu"
+  assert.ok(wa.listarChats({ busca: 'zeta' }).length === 1, 'chat @lid de cliente cadastrado deve aparecer');
+  assert.strictEqual(wa.listarMensagens({ chat: 'Zeta' }).mensagens[0].de, 'Zeta SA');
+  await wa.enviar({ cliente: 'Zeta SA', texto: 'Bom dia! Segue o laudo em anexo, qualquer dúvida me avise.' }).catch((e) => assert.ok(!/nunca enviou mensagem/.test(e.message), 'cliente com @lid que escreveu nao e "frio": ' + e.message));
   assert.strictEqual(chamadas.length, antes, 'bloqueado nao chega na ponte');
   await assert.rejects(wa.enviar({ cliente: 'Alfa', texto: 'Outra' }), /último envio foi há .* s/, 'intervalo minimo');
   avanca(31e3);

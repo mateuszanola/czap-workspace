@@ -90,3 +90,20 @@ assert.strictEqual(comandoChat('darwin', 'x', 'x', 'node fake.js', '/bin/bash').
 
 fs.rmSync(raiz, { recursive: true, force: true });
 console.log('nucleo: todos os testes passaram');
+
+// historico de uma conversa gravada + modos de permissao
+{
+  const { historicoDeJsonl, PERMISSOES } = require('./nucleo');
+  const j = [
+    { type: 'user', message: { content: 'Oi, faça o memorial' } },
+    { type: 'user', isMeta: true, message: { content: 'interno' } },
+    { type: 'user', message: { content: '<command-name>/x</command-name>' } },
+    { type: 'assistant', message: { content: [{ type: 'text', text: 'Claro.' }, { type: 'tool_use', name: 'Write' }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', content: 'ok' }] } },
+    { type: 'assistant', message: { content: [{ type: 'text', text: 'Feito.' }] } },
+  ].map((o) => JSON.stringify(o)).join('\n') + '\nlinha quebrada';
+  assert.deepStrictEqual(historicoDeJsonl(j), [{ p: 'u', t: 'Oi, faça o memorial' }, { p: 'c', t: 'Claro.' }, { p: 'c', t: 'Feito.' }]);
+  assert.strictEqual(historicoDeJsonl(j, 1).length, 1);
+  assert.deepStrictEqual(PERMISSOES, ['manual', 'acceptEdits', 'auto', 'plan']);
+  console.log('nucleo: historico e permissoes ok');
+}

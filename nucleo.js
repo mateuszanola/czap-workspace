@@ -92,6 +92,8 @@ function montarComando(plataforma, modelo, instrucoes, override, shellUnix, extr
   return empacotar(plataforma, `claude --model ${modelo}${maisu} --append-system-prompt-file ${aspasSh(instrucoes)}`, shellUnix);
 }
 
+const PERMISSOES = ['manual', 'acceptEdits', 'auto', 'plan']; // modos de permissao do Claude (`--permission-mode`)
+
 // Claude em modo chat: o mesmo claude, no modo estruturado (JSON linha a linha), sem terminal.
 // `retomar` = id de uma conversa antiga (so letras, numeros e hifen).
 function comandoChat(plataforma, modelo, instrucoes, override, shellUnix, extras = [], retomar = '') {
@@ -127,4 +129,18 @@ function planoDoTexto(provedor, texto) {
   return '';
 }
 
-module.exports = { comandoChat, planoDoTexto, empacotar, PROVEDORES, nomePlano, MODELOS, TEMP_CLAUDE, alvos, tamanho, apagar, montarComando };
+// Mensagens (so texto) de uma conversa gravada pelo Claude em .jsonl: [{ p: 'u' | 'c', t }], as ultimas `max`.
+function historicoDeJsonl(texto, max = 80) {
+  const r = [];
+  for (const l of String(texto).split('\n')) {
+    let o; try { o = JSON.parse(l); } catch { continue; }
+    if (o.isMeta || o.isSidechain || o.isCompactSummary || !o.message) continue;
+    const c = o.message.content;
+    const partes = typeof c === 'string' ? [c] : Array.isArray(c) ? c.filter((x) => x?.type === 'text').map((x) => x.text) : [];
+    if (o.type === 'user') { const t = partes.join('\n').trim(); if (t && !t.startsWith('<')) r.push({ p: 'u', t }); }
+    else if (o.type === 'assistant') for (const t of partes) if (t?.trim()) r.push({ p: 'c', t: t.trim() });
+  }
+  return r.slice(-max);
+}
+
+module.exports = { historicoDeJsonl, PERMISSOES, comandoChat, planoDoTexto, empacotar, PROVEDORES, nomePlano, MODELOS, TEMP_CLAUDE, alvos, tamanho, apagar, montarComando };

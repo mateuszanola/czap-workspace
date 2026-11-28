@@ -161,7 +161,7 @@ button { cursor: pointer; }
 .centro { grid-area: centro; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; min-width: 0; min-height: 0; }
 .bezel-topo { display: flex; align-items: center; gap: 12px; }
 .titulo {
-  flex: 1; min-width: 0; border: 0; border-radius: 6px; background: none; padding: 5px 8px; margin-left: -8px;
+  flex: 1; min-width: 110px; border: 0; border-radius: 6px; background: none; padding: 5px 8px; margin-left: -8px;
   font-size: 17px; font-weight: 600; color: var(--tinta);
 }
 .titulo:hover { background: rgba(255, 255, 255, .4); }
@@ -172,6 +172,9 @@ button { cursor: pointer; }
 .estado-ativo[data-estado="precisa"] b { color: var(--ambar-texto); }
 
 /* Chave seletora de modelo */
+.permissao { flex: none; display: inline-flex; align-items: center; gap: 8px; font: 500 12px/1 var(--sans); color: var(--tinta-2); }
+.permissao select { font: 500 13px/1 var(--sans); color: var(--tinta); background: var(--chapa-funda); border: 0; border-radius: 8px; padding: 8px 10px; box-shadow: inset 0 1px 3px rgba(29, 33, 37, .25); }
+.permissao select:disabled { opacity: .5; }
 .seletor { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--chapa-funda); box-shadow: inset 0 1px 3px rgba(29, 33, 37, .25), 0 1px 0 var(--brilho); }
 .seletor button {
   display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 78px;
@@ -313,6 +316,11 @@ code { font: 13px var(--mono); color: var(--tinta); background: rgba(29, 33, 37,
 .cliente-ed .nome { grid-column: 1 / -1; display: flex; gap: 8px; } .cliente-ed .nome input { flex: 1; font-weight: 600; }
 .cliente-ed .icone { width: 32px; height: 32px; } .cliente-ed .remover:hover { color: var(--vermelho); }
 .campo.cresce { flex: 1; min-width: 0; }
+.passos-guia { margin: 14px 0 6px; padding: 0; list-style: none; counter-reset: passo; display: flex; flex-direction: column; gap: 16px; }
+.passos-guia > li { counter-increment: passo; position: relative; padding-left: 36px; line-height: 1.5; }
+.passos-guia > li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--tinta); color: var(--chapa-clara); font: 600 13px/24px var(--sans); text-align: center; }
+.passos-guia .linha { margin: 8px 0 4px; }
+.estado-ts { display: inline-block; margin-left: 4px; font-size: .92em; color: var(--tinta-2); } .estado-ts.ok { color: var(--verde); font-weight: 600; }
 .passos { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .qr-caixa { display: block; margin: 8px 0; }
 .qr { width: 240px; height: 240px; display: block; margin: 8px 0; border-radius: var(--raio); background: #fff; }

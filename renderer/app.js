@@ -42,7 +42,7 @@ function novaAba(modelo = cfg.modelo, op = {}) {
   });
   const fit = emChat ? { fit() {} } : new FitAddon.FitAddon();
   if (!emChat) term.loadAddon(fit);
-  const aba = { id: null, chat: emChat ? criarConversa(el, { enviarArquivo: (p) => abrirEnvio(p) }) : null, nome: acao === 'abrir' ? `Conversa ${++contador}` : `${acao === 'login' ? 'Login' : 'Sair'} ${PROV[provedor]}`, nomeAuto: acao === 'abrir', provedor, acao, modelo, modo, term, fit, el, viva: false, estado: 'iniciando' };
+  const aba = { permissao: cfg.permissao || 'manual', id: null, chat: emChat ? criarConversa(el, { enviarArquivo: (p) => abrirEnvio(p) }) : null, nome: acao === 'abrir' ? `Conversa ${++contador}` : `${acao === 'login' ? 'Login' : 'Sair'} ${PROV[provedor]}`, nomeAuto: acao === 'abrir', provedor, acao, modelo, modo, term, fit, el, viva: false, estado: 'iniciando' };
   abas.push(aba);
   if (!emChat) {
     term.open(el);
@@ -51,6 +51,12 @@ function novaAba(modelo = cfg.modelo, op = {}) {
     term.onWriteParsed(() => { clearTimeout(t); t = setTimeout(() => detectarEstado(aba), 200); snapshot(); agendarMascaras(aba); });
     term.onScroll(() => agendarMascaras(aba));
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); copiarOuColar(aba); });
+  }
+  if (op.restaurar) { // conversa de antes: so mostra o que foi dito; o Claude abre quando a aba for usada (poupa memoria)
+    Object.assign(aba, { sessao: op.restaurar.sid, nome: op.restaurar.nome || aba.nome, nomeAuto: false, adormecida: true, estado: 'pronto', permissao: op.restaurar.permissao || aba.permissao });
+    el.hidden = true;
+    renderAbas();
+    return aba;
   }
   ativar(aba);
   iniciarProcesso(aba);
@@ -67,7 +73,7 @@ async function iniciarProcesso(aba, retomar) {
   mudarEstado(aba, 'iniciando');
   if (aba.chat) { // chat: a sessao do Claude abre sem terminal
     try {
-      await api.chat.abrir({ id: aba.id, modelo: aba.modelo === 'auto' ? 'sonnet' : aba.modelo, retomar });
+      await api.chat.abrir({ id: aba.id, modelo: aba.modelo === 'auto' ? 'sonnet' : aba.modelo, retomar, permissao: aba.permissao });
       mudarEstado(aba, 'pronto');
     } catch (err) {
       aba.chat.nota(String(err.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'erro');
@@ -88,7 +94,7 @@ api.chat.aoEvento((id, ev) => {
   const aba = abas.find((x) => x.id === id);
   if (!aba?.chat || !aba.viva) return; // evento atrasado de uma sessao que ja encerrou
   aba.chat.evento(ev);
-  if (ev.t === 'pronto') aba.sessao = ev.sessao; // para "Abrir de novo" retomar a mesma conversa
+  if (ev.t === 'pronto') { aba.sessao = ev.sessao; salvarAbas(); } // para "Abrir de novo" e para reabrir o programa retomarem a mesma conversa
   else if (ev.t === 'trabalhando' || ev.t === 'pensando') { if (aba.estado !== 'precisa') mudarEstado(aba, 'trabalhando'); }
   else if (ev.t === 'permissao') { // o Claude pode pedir mais de uma permissao seguida: vira fila, uma por vez
     const escolha = ev.ferramenta === 'AskUserQuestion';
@@ -179,8 +185,35 @@ function mudarEstado(aba, estado) {
   agendarMascaras(aba);
 }
 
+// As conversas abertas ficam gravadas: ao reabrir o programa elas voltam com o que ja foi dito.
+let tSalvar;
+function salvarAbas() {
+  clearTimeout(tSalvar);
+  tSalvar = setTimeout(() => {
+    cfg.abasAbertas = cfg.apagarConversasAoFechar ? [] : abas.filter((a) => a.chat && a.acao === 'abrir' && a.sessao)
+      .map((a) => ({ sid: a.sessao, nome: a.nome, modelo: a.modo === 'auto' ? 'auto' : a.modelo, permissao: a.permissao, ativa: a === ativa })).slice(0, 8);
+    api.salvarConfig(cfg);
+  }, 600);
+}
+async function restaurarAbas() {
+  if (cfg.apagarConversasAoFechar || !cfg.abasAbertas?.length || !usaChat('claude', 'abrir')) return false;
+  let escolhida = null;
+  for (const r of cfg.abasAbertas) {
+    const h = await api.chat.historico(r.sid);
+    if (!h) continue; // a conversa nao existe mais no disco
+    const aba = novaAba(r.modelo, { provedor: 'claude', restaurar: r });
+    aba.chat.historico(h);
+    if (r.ativa) escolhida = aba;
+  }
+  if (!abas.length) return false;
+  ativar(escolhida || abas[abas.length - 1]);
+  return true;
+}
+
 function ativar(aba) {
   ativa = aba;
+  if (aba.adormecida) { aba.adormecida = false; iniciarProcesso(aba, aba.sessao); }
+  salvarAbas();
   for (const a of abas) a.el.hidden = a !== aba;
   renderAbas();
   renderPainel();
@@ -201,6 +234,7 @@ function fecharAba(aba) {
     ativa = abas.at(-1) || null;
     if (ativa) ativar(ativa); else { renderAbas(); renderPainel(); }
   } else renderAbas();
+  salvarAbas();
 }
 
 // ---------- Mascaras: so respostas e processos ----------
@@ -290,9 +324,12 @@ function renderAbas() {
 // Titulo, seletor de modelo, faixa de decisao e caixa de mensagem da conversa ativa.
 function renderPainel() {
   const a = ativa;
+  $('#boas-vindas').hidden = !!cfg.pastaMae;
   $('#vazio').hidden = !!a || !cfg.pastaMae;
   $('#titulo').value = a ? a.nome : '';
   $('#titulo').disabled = !a;
+  $('#permissao').value = a?.permissao || cfg.permissao || 'manual';
+  $('#permissao').disabled = !a?.chat; // so no modo conversa (no terminal, use Shift+Tab)
   document.querySelectorAll('#modelo button').forEach((b) => {
     const auto = b.dataset.modelo === 'auto';
     b.setAttribute('aria-checked', String(auto ? a?.modo === 'auto' : a?.modo !== 'auto' && a?.modelo === b.dataset.modelo));
@@ -355,6 +392,7 @@ api.aoSair((id) => {
 function parar(aba) { if (!aba?.viva) return; if (aba.chat) api.chat.interromper(aba.id); else api.escrever(aba.id, '\x1b'); }
 
 async function enviar(texto, aba = ativa) {
+  if (aba?.adormecida) { aba.adormecida = false; await iniciarProcesso(aba, aba.sessao); }
   if (!aba?.viva) return;
   if (aba.chat) { // chat: manda a mensagem pelo canal estruturado (mesmo custo do terminal)
     if (aba.estado === 'precisa') { aba.chat.nota('Responda ao pedido de permissão antes de continuar.'); return; }
@@ -538,7 +576,14 @@ document.querySelectorAll('#modelo button').forEach((b) => b.addEventListener('c
   if (ativa.viva && ativa.chat) api.chat.modelo(ativa.id, ativa.modelo);
   else if (ativa.viva && ativa.estado !== 'precisa') enviar(`/model ${ativa.modelo}`);
 }));
+$('#permissao').addEventListener('change', (e) => {
+  if (!ativa?.chat) return;
+  ativa.permissao = cfg.permissao = e.target.value; // a escolha vira o padrao das proximas conversas
+  api.salvarConfig(cfg);
+  if (ativa.viva) api.chat.permissao(ativa.id, ativa.permissao);
+});
 $('#titulo').addEventListener('input', (e) => { if (ativa) { ativa.nome = e.target.value || 'Conversa'; ativa.nomeAuto = false; renderAbas(); } });
+$('#titulo').addEventListener('change', salvarAbas);
 $('#titulo').addEventListener('keydown', (e) => { if (e.key === 'Enter') msg.focus(); });
 $('#nova-aba').addEventListener('click', () => novaAba());
 $('#vazio-nova').addEventListener('click', () => novaAba());
@@ -554,10 +599,12 @@ function desenharEnvio() {
   const lista = clientes.filter((c) => (canal === 'whatsapp' ? c.whatsapp : c.email));
   const aviso = est === 'desconectado' ? `Conecte ${nomeCanal} em Conexões para usar este canal.`
     : est === 'envio-desligado' ? `O envio por ${canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} está desligado. Ligue em Conexões.`
-    : !lista.length ? `Nenhum cliente cadastrado com ${canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'}. Cadastre em Conexões, Clientes.` : '';
+    : !lista.length ? `Nenhum cliente cadastrado com ${canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'}. Cadastre na aba Clientes.` : '';
   $('#env-aviso').hidden = !aviso; $('#env-aviso').textContent = aviso;
   $('#env-form').hidden = !!aviso;
-  $('#env-conexoes').hidden = !aviso;
+  const semCliente = !!aviso && est !== 'desconectado' && est !== 'envio-desligado'; // o aviso e de cliente faltando, nao de conexao
+  $('#env-conexoes').hidden = !aviso || semCliente;
+  $('#env-clientes').hidden = !semCliente;
   $('#env-enviar').hidden = !!aviso;
   $('#env-cliente').replaceChildren(...lista.map((c) => Object.assign(document.createElement('option'), { value: c.nome, textContent: c.nome })));
   $('#env-arquivo').textContent = envio.anexo ? envio.anexo.split(/[\\/]/).pop() : '';
@@ -575,6 +622,7 @@ document.querySelectorAll('#env-canais button').forEach((b) => b.addEventListene
 $('#btn-enviar-cliente').addEventListener('click', () => abrirEnvio());
 $('#env-anexar').addEventListener('click', async () => { const p = await api.escolherArquivo(); if (p) { envio.anexo = p; desenharEnvio(); } });
 $('#env-conexoes').addEventListener('click', () => { $('#dlg-enviar').close(); $('#btn-conexoes').click(); });
+$('#env-clientes').addEventListener('click', () => { $('#dlg-enviar').close(); $('#btn-clientes').click(); });
 $('#env-enviar').addEventListener('click', async () => {
   const texto = $('#env-texto').value.trim(), cliente = $('#env-cliente').value;
   if (!cliente || !texto) { $('#env-texto').focus(); return; }
@@ -600,12 +648,13 @@ async function abrirRetomar() {
     const b = document.createElement('button');
     b.className = 'retomar-item';
     b.append(Object.assign(document.createElement('b'), { textContent: s.titulo }), Object.assign(document.createElement('small'), { textContent: new Date(s.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) }));
-    b.addEventListener('click', () => {
+    b.addEventListener('click', async () => {
       $('#dlg-retomar').close();
       if (!abas.includes(aba)) return;
+      const h = await api.chat.historico(s.id);
       api.chat.fechar(aba.id);
       aba.chat.limpar();
-      aba.chat.nota(`Conversa retomada: “${s.titulo}”. O Claude lembra do que foi dito, mas as mensagens antigas não aparecem aqui.`);
+      if (h?.length) aba.chat.historico(h); else aba.chat.nota(`Conversa retomada: “${s.titulo}”. O Claude lembra do que foi dito.`);
       aba.nome = s.titulo.slice(0, 42); aba.nomeAuto = false; renderAbas();
       iniciarProcesso(aba, s.id);
     });
@@ -918,22 +967,27 @@ async function atualizarCelular() {
   renderPainel();
   $('#cel-corpo').hidden = !i.ativo;
   $('#cel-wifi').checked = i.wifi; $('#cel-ts').checked = i.ts;
-  $('#cel-ts-estado').textContent = i.tsEncontrado ? '(Tailscale encontrado neste computador)' : '(instale o Tailscale para usar)';
+  $('#cel-ts-estado').textContent = i.tsEncontrado ? '✓ Tailscale encontrado neste computador' : 'Ainda não encontrei o Tailscale aqui.';
+  $('#cel-ts-estado').classList.toggle('ok', i.tsEncontrado);
   if (document.activeElement !== $('#cel-host')) $('#cel-host').value = i.host;
   mostrarQr($('#cel-qr-android'), i.qrAndroid && i.ligado ? i.qrAndroid : '', 'Código para conectar o app Android');
   $('#cel-enderecos').textContent = !i.ativo ? '' : !i.ligado ? 'Desligado: veja a mensagem abaixo.'
     : i.enderecos.length ? `Endereços: ${i.enderecos.join(', ')}` : 'Marque Wi-Fi ou Tailscale para gerar o código.';
-  mostrarQr($('#cel-qr'), i.qr && i.ligado ? i.qr : '', 'Código para conectar o iPhone');
-  $('#cel-aparelhos').textContent = !i.ativo ? '' : 'O código só vale neste computador; quem o escanear passa a ter acesso. Gerar novo código desconecta todos.';
+  mostrarQr($('#cel-qr'), i.qr && i.ligado ? i.qr : '', 'Código para conectar o celular');
+  $('#cel-aparelhos').textContent = !i.ativo ? '' : 'Quem escanear o código passa a ter acesso às suas conversas. Em Opções avançadas dá para gerar outro código e desconectar todos.';
 }
 const salvarRedes = async () => { const r = await api.celular.redes({ wifi: $('#cel-wifi').checked, ts: $('#cel-ts').checked }); $('#cel-resultado').textContent = r.erro || ''; atualizarCelular(); };
 $('#cel-wifi').addEventListener('change', salvarRedes);
 $('#cel-ts').addEventListener('change', salvarRedes);
-$('#btn-conexoes').addEventListener('click', async () => {
-  for (const r of ['#cel-resultado', '#cli-resultado', '#em-resultado']) $(r).textContent = '';
+$('#btn-clientes').addEventListener('click', async () => {
+  $('#cli-resultado').textContent = '';
+  $('#dlg-clientes').showModal();
+  clientes = await api.clientes.ler(); desenharClientes();
+});
+$('#btn-conexoes').addEventListener('click', () => {
+  for (const r of ['#cel-resultado', '#em-resultado']) $(r).textContent = '';
   $('#dlg-conexoes').showModal();
   atualizarCelular(); atualizarWhatsapp(); carregarEmail();
-  clientes = await api.clientes.ler(); desenharClientes();
 });
 $('#cel-ativo').addEventListener('change', async (e) => {
   const r = await api.celular.ativar(e.target.checked);
@@ -943,8 +997,10 @@ $('#cel-ativo').addEventListener('change', async (e) => {
 $('#cel-host').addEventListener('change', async (e) => { await api.celular.host(e.target.value); atualizarCelular(); });
 $('#cel-preparar').addEventListener('click', async () => {
   $('#cel-resultado').textContent = 'Preparando…';
-  $('#cel-resultado').textContent = await api.celular.preparar() || 'Pronto.';
-  atualizarCelular();
+  const msg = await api.celular.preparar();
+  await atualizarCelular();
+  const temQr = !$('#cel-qr').hidden;
+  $('#cel-resultado').textContent = temQr ? '' : (msg && msg.trim()) || 'Não consegui gerar o código. Confira os passos 1 e 2 (Tailscale instalado e HTTPS ligado).';
 });
 $('#cel-renovar').addEventListener('click', async () => {
   if (!confirm('Gerar outro código? Os celulares conectados vão precisar escanear de novo.')) return;
@@ -1015,5 +1071,5 @@ window.addEventListener('keydown', () => pousar(true), { once: true });
   carregarPlanos();
   renderAtalhos();
   renderPainel();
-  if (cfg.pastaMae) { await inicioLiberado; novaAba(); } else mostrarBoasVindas();
+  if (cfg.pastaMae) { await inicioLiberado; if (!(await restaurarAbas())) novaAba(); } else mostrarBoasVindas();
 })();
