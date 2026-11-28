@@ -2,6 +2,11 @@
 // Ao publicar uma versao nova: acrescente uma entrada NO TOPO (a versao tem que ser igual a do package.json).
 (function (raiz) {
   const NOVIDADES = [
+    { versao: '1.3.7', itens: [
+      'Celular: o botão do microfone fica vermelho e mostra "Ouvindo…" enquanto escuta, e explica o que fazer quando o microfone está bloqueado.',
+      'App Android: o microfone usa a tela de voz do Android.',
+      'O app do celular se reconecta sozinho ao voltar para ele (depois do microfone ou de outro app).',
+    ] },
     { versao: '1.3.6', itens: [
       'Ao atualizar, a primeira abertura mostra um aviso com o que mudou (este aqui).',
       'A versão do programa aparece no rodapé. Clique nela para ver as novidades de novo.',

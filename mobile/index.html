@@ -75,6 +75,9 @@
   textarea { flex:1; min-height:44px; max-height:120px; resize:none; border:1px solid var(--sulco); border-radius:12px; padding:10px; font:inherit; background:var(--alta); }
   #aviso { margin:8px 16px 0; font-size:16px; color:var(--tinta2); }
   #reconectar-caixa { margin:8px 16px 0; }
+  #voz { margin:6px 12px 0; padding:8px 12px; border-radius:10px; background:rgba(204,51,34,.1); color:var(--verm); font-size:15px; }
+  #mic.ouvindo { background:var(--verm); color:#fff; animation:mic-pulsa 1.1s ease-in-out infinite; }
+  @keyframes mic-pulsa { 50% { transform:scale(1.12); } }
   #leitor { position:relative; margin:0 16px 12px; border-radius:12px; overflow:hidden; background:#000; aspect-ratio:1; } #leitor video { width:100%; height:100%; object-fit:cover; }
   #dlg-conectar .corpo { padding:0 0 16px; } #dlg-conectar p { margin:0; padding:0 16px 12px; color:var(--tinta2); } #dlg-conectar .acoes { display:flex; gap:8px; padding:0 16px 12px; flex-wrap:wrap; } #conectar-link { width:100%; font:inherit; padding:12px; border-radius:10px; border:1px solid var(--sulco); background:var(--alta); color:var(--tinta); }
   /* selo Climb */
@@ -154,8 +157,9 @@
     <div id="faixa" hidden role="alert"><strong>O Claude precisa da sua resposta</strong><span id="pergunta"></span>
       <div class="bt" id="simnao"><button id="sim" class="escuro">Sim, pode fazer</button><button id="nao">Não</button></div>
       <div class="bt" id="opcoes" hidden></div></div>
+    <p id="voz" role="status" hidden></p>
     <form id="form" autocomplete="off">
-      <button type="button" id="mic" class="icone" aria-label="Falar">🎤</button>
+      <button type="button" id="mic" class="icone" aria-label="Falar (ditado por voz)">🎤</button>
       <textarea id="msg" rows="1" placeholder="Escreva ou fale…" aria-label="Mensagem"></textarea>
       <button class="escuro" id="enviar">Enviar</button>
     </form>
