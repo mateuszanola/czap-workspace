@@ -35,6 +35,10 @@ jobs:
           fi
       - name: Gerar o APK
         run: gradle -p android assembleRelease --no-daemon --stacktrace
+      - name: Mostrar com qual chave o APK foi assinado
+        run: |
+          AS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$AS" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep -E "SHA-256|Signer #1 certificate DN"
       - name: Nomear o arquivo
         run: cp android/app/build/outputs/apk/release/app-release.apk CZAP-Workspace.apk
       - uses: actions/upload-artifact@v4
