@@ -617,7 +617,7 @@ app.whenReady().then(() => {
   setTimeout(() => {
     if (!SMOKE) { atualizarPlano(); setInterval(atualizarPlano, 10 * 60 * 1000); }
     ligarUsoAoVivo();
-    if (!SMOKE) ligarPonte();
+    if (!SMOKE) { ligarPonte(); require('./atualizacao').iniciar(() => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())); }
   }, SMOKE ? 0 : 4000);
 
   if (SMOKE) {

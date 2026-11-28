@@ -60,6 +60,10 @@ Alguns arquivos do Windows que ficam presos no instante de fechar (`Local State`
 - **Custo de tokens:** igual ao do terminal. O workspace não chama modelos. As regras de economia em `resources/instrucoes.md` valem para todos, e o contexto extra de WhatsApp e e-mail só entra quando cada conexão está ligada.
 - **?** (canto inferior direito, ou `Ctrl+/`): guia de uso com busca. O texto fica em `renderer/ajuda.js`.
 
+## Atualização automática
+
+`atualizacao.js` (electron-updater) consulta as Releases do GitHub ao abrir o programa instalado e a cada 6 h; se houver versão nova, mostra uma janela "Atualizar agora / Depois", baixa, instala e reabre. A tag `vX.Y.Z` publica `CZAP-Workspace-Setup.exe`, o `.blockmap` e `latest.yml` (é o `latest.yml` que o programa lê). O repositório precisa ser público (ou ter token). Só vale a partir da 1.3.1.
+
 ## Conexões (celular, clientes, WhatsApp, e-mail)
 
 Clientes têm a aba própria **Clientes**; celular, WhatsApp e e-mail ficam em **Conexões** (os dois no topo). Os dados ficam em `dados/` dentro da pasta do app, que a limpeza nunca apaga.

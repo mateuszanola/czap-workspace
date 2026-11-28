@@ -34,6 +34,12 @@ jobs:
         with:
           name: CZAP-Workspace-instalador
           path: dist/*.exe
+      - name: Conferir arquivos de atualização automática
+        shell: bash
+        run: |
+          ls -la dist
+          test -f dist/latest.yml && test -f dist/CZAP-Workspace-Setup.exe && test -f dist/CZAP-Workspace-Setup.exe.blockmap
+          cat dist/latest.yml
       # Com uma tag v*, anexa o instalador a uma Release publica (link fixo, sem login):
       # github.com/<repo>/releases/latest/download/CZAP-Workspace-Setup.exe
       - name: Publicar na Release
@@ -42,6 +48,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp "$(ls dist/*Setup*.exe | head -1)" CZAP-Workspace-Setup.exe
+          ls dist
           gh release create "$GITHUB_REF_NAME" --title "CZAP Workspace ${GITHUB_REF_NAME#v}" --notes "Instaladores do CZAP Workspace. PC (Windows): CZAP-Workspace-Setup.exe. Celular Android: CZAP-Workspace.apk. iPhone: veja o passo a passo (usa o Safari). Passo a passo completo: https://github.com/mateuszanola/czap-workspace/blob/main/INSTALACAO.md" || true
-          gh release upload "$GITHUB_REF_NAME" CZAP-Workspace-Setup.exe --clobber
+          # latest.yml + blockmap sao o que o programa instalado consulta para se atualizar sozinho
+          gh release upload "$GITHUB_REF_NAME" dist/CZAP-Workspace-Setup.exe dist/CZAP-Workspace-Setup.exe.blockmap dist/latest.yml --clobber

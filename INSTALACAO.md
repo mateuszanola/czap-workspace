@@ -82,7 +82,7 @@ Em **Opções avançadas** (no mesmo lugar) há o modo pelo Wi-Fi sem Tailscale 
 
 ## 7. Atualizar e desinstalar
 
-- **PC:** rode o novo `Setup.exe` por cima. Configurações e conexões ficam guardadas (em `%APPDATA%\CZAP Workspace\dados`). Desinstalar: Configurações do Windows, Aplicativos.
+- **PC:** ao abrir o programa (e a cada 6 horas), ele procura sozinho uma versão nova. Se houver, aparece uma janela **"Há uma versão nova"**: clique em **Atualizar agora**, e ele baixa, instala e reabre sozinho. Configurações, conexões e conversas ficam. (A atualização automática existe a partir da versão 1.3.1; quem tem uma versão mais antiga instala a 1.3.1 uma vez, pelo `.exe` do item 1.) Desinstalar: Configurações do Windows, Aplicativos.
 - **Android:** instale o novo APK por cima, se vier assinado com a mesma chave (veja abaixo). Senão, desinstale o antigo antes.
 - Para tirar o acesso de um celular: **Conexões, Celular, Gerar novo código**.
 
