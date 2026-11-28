@@ -31,6 +31,13 @@ window.AJUDA = [
     '- Automático: o Claude decide sozinho e só pergunta quando algo é arriscado.',
     '- Só planejar: ele estuda e monta um plano, sem alterar nada. Quando o plano estiver pronto, ele pergunta se pode executar.',
     'Enviar WhatsApp ou e-mail continua dependendo da sua confirmação nos modos que perguntam. Em Automático, confira com cuidado os pedidos de envio.'] },
+  { secao: 'Primeiros passos', titulo: 'O ícone CZ da conversa', texto: [
+    'O ícone da CZAP ao lado das respostas mostra o que o Claude está fazendo agora:',
+    '- Barras laranja piscando: pensando.',
+    '- Barras correndo em sentidos opostos: usando uma ferramenta (criando ou lendo arquivos, por exemplo).',
+    '- Barras e C piscando rápido: escrevendo a resposta.',
+    '- Barras em âmbar pulsando: esperando uma decisão sua.',
+    '- Parado: terminou.'] },
   { secao: 'Primeiros passos', titulo: 'Renomear uma conversa', texto: [
     'Clique no nome da conversa (no alto) ou no lápis ao lado, digite o novo nome e aperte Enter. Também dá para clicar duas vezes na conversa, na lista da esquerda.'] },
   { secao: 'Primeiros passos', titulo: 'Suas conversas ficam salvas', texto: [

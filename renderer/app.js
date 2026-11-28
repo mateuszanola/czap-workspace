@@ -667,6 +667,8 @@ async function abrirRetomar() {
   }) : [Object.assign(document.createElement('p'), { className: 'nota', textContent: 'Nenhuma conversa anterior nesta pasta. (Se o histórico é apagado ao fechar, ligue-o em Configurações.)' })]));
 }
 
+document.querySelectorAll('[data-marca]').forEach((m) => m.replaceWith(window.criarMarca()));
+
 // ---------- Boas-vindas ----------
 function mostrarBoasVindas() { $('#boas-vindas').hidden = false; $('#vazio').hidden = true; }
 $('#bv-escolher').addEventListener('click', async () => {
