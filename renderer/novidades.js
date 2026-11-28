@@ -2,6 +2,12 @@
 // Ao publicar uma versao nova: acrescente uma entrada NO TOPO (a versao tem que ser igual a do package.json).
 (function (raiz) {
   const NOVIDADES = [
+    { versao: '1.3.8', itens: [
+      'Avisos no celular: o sino do computador agora acompanha o celular (apagado quando nenhum celular tem os avisos ligados) e o clique volta a funcionar.',
+      'Os avisos passaram a ser enviados mesmo com a janela do computador em foco, desde que o computador esteja parado.',
+      'Novo botão Enviar aviso de teste (Conexões, Celular), que mostra se o aviso chegou ou o motivo de não chegar.',
+      'O celular registra os avisos de novo a cada abertura, para não perdê-los quando o código é renovado.',
+    ] },
     { versao: '1.3.7', itens: [
       'Celular: o botão do microfone fica vermelho e mostra "Ouvindo…" enquanto escuta, e explica o que fazer quando o microfone está bloqueado.',
       'App Android: o microfone usa a tela de voz do Android.',

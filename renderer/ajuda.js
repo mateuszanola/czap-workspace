@@ -12,7 +12,8 @@ window.AJUDA = [
   { secao: 'Primeiros passos', titulo: 'Sino: avisos no celular', texto: [
     'O sino, ao lado do nome da conversa, liga ou desliga os avisos no celular só daquela conversa. Com o sino ligado, o celular recebe um aviso quando a tarefa termina ou quando o Claude precisa da sua resposta.',
     '- Sino com risco: avisos desligados nesta conversa.',
-    '- Se o celular ainda não foi conectado, clicar no sino abre Conexões para conectar.',
+    '- O sino acompanha o celular: fica apagado (cortado) quando nenhum celular tem os avisos ligados. No app do celular, toque em ⚙ e ligue Receber avisos; o sino acende aqui sozinho. Clicar no sino apagado abre Conexões.',
+    '- O aviso só vai para o celular quando você não está usando o computador (janela fora de foco ou computador parado há 45 segundos). Em Conexões, Celular, o botão Enviar aviso de teste confere se está funcionando.',
     'O aviso só é enviado quando você não está olhando o workspace.'] },
   { secao: 'Primeiros passos', titulo: 'A conversa em formato de chat', texto: [
     'As conversas com o Claude aparecem como num chat: o que você escreveu à direita, as respostas dele à esquerda, e os passos que ele faz (ler um arquivo, criar uma planilha…) em linhas discretas, com um ✓ quando terminam.',

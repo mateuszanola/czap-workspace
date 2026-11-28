@@ -55,7 +55,7 @@ function igual(a, b) {
 
 // estado = { token, vapid:{publica,privada}, assinaturas:[...] }, guardado por quem chama (salvar).
 // redes: quais tipos de conexao aceitar alem do proprio computador, ex.: () => ({ wifi: true, ts: false })
-function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso = () => null, redes = () => ({ wifi: false, ts: false }) }) {
+function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso = () => null, redes = () => ({ wifi: false, ts: false }), aoAparelhos = () => {}, log = () => {} }) {
   webpush.setVapidDetails('https://czap.com.br', estado.vapid.publica, estado.vapid.privada);
   const ouvintes = new Set();
   let ultimo = '';
@@ -106,22 +106,24 @@ function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso =
       if (req.method === 'GET' && url.pathname === '/api/eventos') {
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
         res.write(`data: ${JSON.stringify({ abas: abas(), uso: uso() })}\n\n`);
+        res.origem = url.searchParams.get('origem') === 'android' ? 'android' : 'web'; // o app Android se anuncia: conta como aparelho com avisos
         ouvintes.add(res);
+        if (res.origem === 'android') aoAparelhos();
         const bat = setInterval(() => res.write(': \n\n'), 20000);
-        req.on('close', () => { clearInterval(bat); ouvintes.delete(res); });
+        req.on('close', () => { clearInterval(bat); ouvintes.delete(res); if (res.origem === 'android') aoAparelhos(); });
         return;
       }
       if (req.method === 'POST' && url.pathname === '/api/push') {
         const sub = await ler(req);
         if (!sub.endpoint || !/^https:\/\//.test(sub.endpoint)) return json(res, 400, { erro: 'assinatura invalida' });
         estado.assinaturas = [...estado.assinaturas.filter((s) => s.endpoint !== sub.endpoint), sub];
-        salvar();
+        salvar(); aoAparelhos();
         return json(res, 200, { ok: true });
       }
       if (req.method === 'POST' && url.pathname === '/api/push/remover') { // "desligar avisos neste celular"
         const sub = await ler(req);
         estado.assinaturas = estado.assinaturas.filter((s) => s.endpoint !== sub.endpoint);
-        salvar();
+        salvar(); aoAparelhos();
         return json(res, 200, { ok: true });
       }
       if (req.method === 'POST' && url.pathname === '/api/comando') {
@@ -143,13 +145,20 @@ function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso =
       ultimo = dados;
       for (const r of ouvintes) r.write(`data: ${dados}\n\n`);
     },
+    // Quantos celulares recebem avisos: assinaturas de push (iPhone/Chrome) e apps Android conectados.
+    aparelhos: () => ({ push: estado.assinaturas.length, app: [...ouvintes].filter((r) => r.origem === 'android').length }),
+    // Devolve { enviados, falhas: [{ status, motivo }] } (e registra as falhas: antes elas sumiam sem ninguem saber).
     async notificar({ titulo, corpo, tag }) {
       const msg = JSON.stringify({ titulo, corpo, tag });
-      const mortas = [];
-      await Promise.all(estado.assinaturas.map((s) => webpush.sendNotification(s, msg, { TTL: 3600 }).catch((e) => {
+      const mortas = [], falhas = [];
+      let enviados = 0;
+      await Promise.all(estado.assinaturas.map((s) => webpush.sendNotification(s, msg, { TTL: 3600, urgency: 'high' }).then(() => { enviados++; }).catch((e) => {
         if (e.statusCode === 404 || e.statusCode === 410) mortas.push(s.endpoint);
+        const f = { status: e.statusCode || 0, motivo: String(e.body || e.message || e).slice(0, 160) };
+        falhas.push(f); log(`aviso nao enviado (${new URL(s.endpoint).host}): ${f.status} ${f.motivo}`);
       })));
-      if (mortas.length) { estado.assinaturas = estado.assinaturas.filter((s) => !mortas.includes(s.endpoint)); salvar(); }
+      if (mortas.length) { estado.assinaturas = estado.assinaturas.filter((s) => !mortas.includes(s.endpoint)); salvar(); aoAparelhos(); }
+      return { enviados, falhas };
     },
     // host: '127.0.0.1' (so este computador) ou '0.0.0.0' (rede/Tailscale; quem pode entrar e decidido por classificar + redes)
     iniciar: (porta, host = '127.0.0.1') => new Promise((ok, falha) => { servidor.once('error', falha); servidor.listen(porta, host, () => ok(servidor.address().port)); }),

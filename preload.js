@@ -55,6 +55,7 @@ contextBridge.exposeInMainWorld('czap', {
   // Celular
   celularSnapshot: (abas) => ipcRenderer.send('celular:snapshot', abas),
   celularAvisar: (a) => ipcRenderer.send('celular:avisar', a),
+  aparelhos: () => ipcRenderer.invoke('celular:aparelhos'), testarAviso: () => ipcRenderer.invoke('celular:testar'), aoAparelhos: (fn) => ipcRenderer.on('celular:aparelhos', () => fn()),
   aoComandoCelular: (fn) => ipcRenderer.on('celular:cmd', (_e, c) => fn(c)),
   celular: {
     info: () => ipcRenderer.invoke('celular:info'),

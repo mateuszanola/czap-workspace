@@ -92,6 +92,7 @@ button { cursor: pointer; }
 }
 .logo { height: 22px; }
 .diag { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--raio); background: var(--chapa-alta); font: 500 13px/1.5 var(--sans); white-space: pre-wrap; box-shadow: 0 0 0 1px rgba(29, 33, 37, .1); }
+#sino[aria-pressed="false"] { opacity: .5; }
 .versao-rodape { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 0; background: none; padding: 6px 10px; border-radius: 8px; font: 500 12px/1 var(--sans); color: var(--tinta-2); cursor: pointer; }
 .versao-rodape:hover { background: rgba(29, 33, 37, .07); color: var(--tinta); }
 .modelo-placa {
