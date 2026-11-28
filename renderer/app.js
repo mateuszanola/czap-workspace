@@ -1,58 +1,135 @@
 /* global Terminal, FitAddon */
 const api = window.czap;
 const $ = (s) => document.querySelector(s);
+const PROV = { claude: 'Claude', codex: 'GPT (Codex)', gemini: 'Gemini' };
 const NOME_MODELO = { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' };
 const ESTADO = { iniciando: 'Abrindo…', trabalhando: 'Trabalhando…', precisa: 'Precisa de você', pronto: 'Pronto', encerrada: 'Encerrada' };
+// Terminal claro: fundo cinza claro e letra preta. A paleta ANSI e escura e sobria para ter contraste sobre o claro.
 const TEMA = {
-  background: '#111417', foreground: '#e4e6e1', cursor: '#e4e6e1', cursorAccent: '#111417',
-  selectionBackground: '#ffffff40', black: '#1d2125', brightBlack: '#6b7278',
-  scrollbarSliderBackground: '#ffffff22', scrollbarSliderHoverBackground: '#ffffff38', scrollbarSliderActiveBackground: '#ffffff50',
+  background: '#e9ebe6', foreground: '#15181b', cursor: '#15181b', cursorAccent: '#e9ebe6',
+  selectionBackground: '#1d212126', selectionInactiveBackground: '#1d212114',
+  black: '#1d2125', red: '#b3382c', green: '#2c7a47', yellow: '#8a6400', blue: '#2d5f9a', magenta: '#85489a', cyan: '#1f7676', white: '#4f565c',
+  brightBlack: '#5a6168', brightRed: '#c24a3d', brightGreen: '#35905a', brightYellow: '#9a7300', brightBlue: '#3a72b3', brightMagenta: '#9a58b0', brightCyan: '#2a8c8c', brightWhite: '#15181b',
+  scrollbarSliderBackground: '#1d212112', scrollbarSliderHoverBackground: '#1d212128', scrollbarSliderActiveBackground: '#1d212140',
 };
-
 let cfg;
+let celularAtivo = false; // acesso pelo celular ligado em Conexoes
 const abas = []; // { id, nome, modelo, term, fit, el, viva, estado }
 let ativa = null;
 let contador = 0;
 const msg = $('#mensagem');
 
 // ---------- Conversas (abas) ----------
-function novaAba(modelo = cfg.modelo) {
+// Conversa em modo chat: so o Claude (os outros CLIs e as abas de login continuam no terminal).
+const usaChat = (provedor, acao) => provedor === 'claude' && acao === 'abrir' && cfg.modoConversa !== 'terminal';
+// O resto do programa conversa com `aba.term`; no chat ele e um objeto vazio para nao quebrar nada.
+const termFalso = () => ({ rows: 0, cols: 0, options: {}, reset() {}, dispose() {}, write() {}, focus() {}, hasSelection: () => false, getSelection: () => '', clearSelection() {}, paste() {}, buffer: { active: { viewportY: 0, length: 0, getLine: () => null } } });
+function novaAba(modelo = cfg.modelo, op = {}) {
   if (!cfg.pastaMae) return mostrarBoasVindas();
+  const provedor = op.provedor || cfg.provedor || 'claude', acao = op.acao || 'abrir';
+  if (provedor !== 'claude') modelo = cfg.modeloProvedor?.[provedor] || ''; // texto livre; vazio = padrao do CLI
+  const modo = provedor === 'claude' && modelo === 'auto' ? 'auto' : 'manual';
+  if (modo === 'auto') modelo = 'sonnet'; // comeca no padrao; o Auto troca a cada pedido
+  const emChat = usaChat(provedor, acao);
   const el = document.createElement('div');
-  el.className = 'term';
+  el.className = emChat ? 'painel-chat' : 'term';
   $('#terminais').appendChild(el);
-  const term = new Terminal({
+  const term = emChat ? termFalso() : new Terminal({
     fontFamily: '"Cascadia Mono", Consolas, Menlo, monospace', fontSize: cfg.fonte,
-    cursorBlink: true, theme: TEMA, scrollback: 5000,
+    cursorBlink: true, cursorStyle: 'bar', cursorWidth: 2, lineHeight: 1.28, theme: TEMA, scrollback: 5000,
+    minimumContrastRatio: 4.5, // o Claude usa cores pensadas para fundo escuro: o xterm ajusta o que ficaria apagado sobre o claro
     ...(api.plataforma === 'win32' && { windowsPty: { backend: 'conpty' } }),
   });
-  const fit = new FitAddon.FitAddon();
-  term.loadAddon(fit);
-  const aba = { id: null, nome: `Conversa ${++contador}`, nomeAuto: true, modelo, term, fit, el, viva: false, estado: 'iniciando' };
+  const fit = emChat ? { fit() {} } : new FitAddon.FitAddon();
+  if (!emChat) term.loadAddon(fit);
+  const aba = { id: null, chat: emChat ? criarConversa(el, { enviarArquivo: (p) => abrirEnvio(p) }) : null, nome: acao === 'abrir' ? `Conversa ${++contador}` : `${acao === 'login' ? 'Login' : 'Sair'} ${PROV[provedor]}`, nomeAuto: acao === 'abrir', provedor, acao, modelo, modo, term, fit, el, viva: false, estado: 'iniciando' };
   abas.push(aba);
-  term.open(el);
-  term.onData((d) => aba.viva && api.escrever(aba.id, d));
-  let t;
-  term.onWriteParsed(() => { clearTimeout(t); t = setTimeout(() => detectarEstado(aba), 200); });
-  el.addEventListener('contextmenu', (e) => { e.preventDefault(); copiarOuColar(aba); });
+  if (!emChat) {
+    term.open(el);
+    term.onData((d) => aba.viva && api.escrever(aba.id, d));
+    let t;
+    term.onWriteParsed(() => { clearTimeout(t); t = setTimeout(() => detectarEstado(aba), 200); snapshot(); agendarMascaras(aba); });
+    term.onScroll(() => agendarMascaras(aba));
+    el.addEventListener('contextmenu', (e) => { e.preventDefault(); copiarOuColar(aba); });
+  }
   ativar(aba);
   iniciarProcesso(aba);
   return aba;
 }
 
-async function iniciarProcesso(aba) {
+async function iniciarProcesso(aba, retomar) {
   aba.el.querySelector('.encerrado')?.remove();
   aba.term.reset();
   aba.fit.fit();
   aba.id = crypto.randomUUID();
   aba.viva = true;
+  aba.pergunta = ''; aba.pedido = null;
   mudarEstado(aba, 'iniciando');
+  if (aba.chat) { // chat: a sessao do Claude abre sem terminal
+    try {
+      await api.chat.abrir({ id: aba.id, modelo: aba.modelo === 'auto' ? 'sonnet' : aba.modelo, retomar });
+      mudarEstado(aba, 'pronto');
+    } catch (err) {
+      aba.chat.nota(String(err.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'erro');
+      encerrada(aba);
+    }
+    return;
+  }
   try {
-    await api.abrir({ id: aba.id, modelo: aba.modelo, cols: aba.term.cols, rows: aba.term.rows });
+    await api.abrir({ id: aba.id, modelo: aba.modelo, provedor: aba.provedor, acao: aba.acao, cols: aba.term.cols, rows: aba.term.rows });
   } catch (err) {
     aba.term.write(`\r\n\x1b[33m${String(err.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}\x1b[0m\r\n`);
     encerrada(aba);
   }
+}
+
+// ---------- Eventos do chat (Claude no modo estruturado) ----------
+api.chat.aoEvento((id, ev) => {
+  const aba = abas.find((x) => x.id === id);
+  if (!aba?.chat || !aba.viva) return; // evento atrasado de uma sessao que ja encerrou
+  aba.chat.evento(ev);
+  if (ev.t === 'pronto') aba.sessao = ev.sessao; // para "Abrir de novo" retomar a mesma conversa
+  else if (ev.t === 'trabalhando' || ev.t === 'pensando') { if (aba.estado !== 'precisa') mudarEstado(aba, 'trabalhando'); }
+  else if (ev.t === 'permissao') { // o Claude pode pedir mais de uma permissao seguida: vira fila, uma por vez
+    const escolha = ev.ferramenta === 'AskUserQuestion';
+    const item = { pedido: ev.pedido, pergunta: window.perguntaPermissao(ev.ferramenta, ev.entrada), tipo: escolha ? 'escolha' : 'permissao', entrada: ev.entrada };
+    if (escolha) item.cartao = aba.chat.escolha(ev.entrada, (resp) => responderEscolha(aba, ev.pedido, resp));
+    (aba.pedidos ??= []).push(item);
+    aba.pedido = aba.pedidos[0].pedido; aba.pergunta = aba.pedidos[0].pergunta;
+    mudarEstado(aba, 'precisa');
+  } else if (ev.t === 'fim') { aba.pergunta = ''; aba.pedido = null; aba.pedidos = []; mudarEstado(aba, 'pronto'); }
+  snapshot();
+});
+api.chat.aoSair((id, code, erro) => {
+  const aba = abas.find((x) => x.id === id);
+  if (!aba?.chat) return;
+  aba.chat.nota(`O Claude foi encerrado${erro ? `: ${erro}` : ''}.`, 'erro');
+  encerrada(aba);
+});
+// Fila de pedidos do Claude (permissoes e perguntas): um por vez
+function avancarFila(aba, pedido) {
+  aba.pedidos = (aba.pedidos || []).filter((p) => p.pedido !== pedido);
+  if (aba.pedidos.length) { aba.pedido = aba.pedidos[0].pedido; aba.pergunta = aba.pedidos[0].pergunta; renderPainel(); snapshot(); return; }
+  aba.pergunta = ''; aba.pedido = null;
+  mudarEstado(aba, 'trabalhando');
+}
+// Pergunta com opcoes respondida (no cartao da conversa ou pelo celular); resp = null: preferiu nao responder
+function responderEscolha(aba, pedido, resp) {
+  if (!aba?.viva || !aba.pedidos?.some((p) => p.pedido === pedido)) return;
+  api.chat.responder(aba.id, pedido, !!resp, resp ? { answers: resp } : undefined);
+  aba.chat.nota(resp ? `Você respondeu: ${Object.values(resp).join(' · ')}` : 'Você preferiu não responder.');
+  avancarFila(aba, pedido);
+}
+// Responde um pedido de permissao (faixa ambar ou celular)
+function decidir(aba, sim) {
+  if (!aba?.viva || aba.estado !== 'precisa') return;
+  if (aba.chat) {
+    const atual = aba.pedidos?.[0];
+    if (atual?.tipo === 'escolha') { if (!sim) { atual.cartao?.classList.add('respondida'); responderEscolha(aba, atual.pedido, null); } return; } // pergunta: so por opcao
+    api.chat.responder(aba.id, aba.pedido, sim);
+    aba.chat.nota(`${sim ? 'Permitido' : 'Negado'}: ${aba.pergunta.replace(/^Posso /, '').replace(/\?$/, '').slice(0, 160)}`);
+    avancarFila(aba, aba.pedido);
+  } else api.escrever(aba.id, sim ? '\r' : '\x1b');
 }
 
 function encerrada(aba) {
@@ -62,7 +139,7 @@ function encerrada(aba) {
   const caixa = document.createElement('div');
   caixa.className = 'encerrado';
   caixa.innerHTML = '<span>Esta conversa foi encerrada.</span><button class="botao escuro pequeno">Abrir de novo</button>';
-  caixa.querySelector('button').addEventListener('click', () => iniciarProcesso(aba));
+  caixa.querySelector('button').addEventListener('click', () => iniciarProcesso(aba, aba.chat ? aba.sessao : undefined)); // chat: continua a mesma conversa
   aba.el.appendChild(caixa);
 }
 
@@ -75,6 +152,7 @@ function telaAtual(aba) {
 }
 function detectarEstado(aba) {
   if (!aba.viva) return;
+  if (aba.provedor !== 'claude') { if (aba.estado !== 'pronto') mudarEstado(aba, 'pronto'); return; } // so o Claude tem LED de permissao
   const linhas = telaAtual(aba);
   const tela = linhas.join('\n');
   let estado = 'pronto';
@@ -89,8 +167,16 @@ function mudarEstado(aba, estado) {
   const antes = aba.estado;
   aba.estado = estado;
   if (antes !== estado && (estado === 'precisa' || (antes === 'trabalhando' && estado === 'pronto'))) api.chamar();
+  // Aviso no celular. "Concluida" so depois de 4 s parado, para nao avisar entre um passo e outro.
+  if (antes !== estado) clearTimeout(aba.timerAviso); // so ao mudar de estado (senao um redesenho cancela o aviso de "concluida")
+  if (aba.avisar === false) { /* sino desligado nesta conversa */ }
+  else if (antes !== estado && estado === 'precisa') api.celularAvisar({ titulo: `${aba.nome}: precisa de você`, corpo: aba.pergunta || '', tag: aba.id });
+  else if (antes === 'trabalhando' && estado === 'pronto') {
+    aba.timerAviso = setTimeout(() => { if (aba.estado === 'pronto') api.celularAvisar({ titulo: `${aba.nome}: tarefa concluída`, corpo: '', tag: aba.id }); }, 4000);
+  }
   renderAbas();
   if (aba === ativa) renderPainel();
+  agendarMascaras(aba);
 }
 
 function ativar(aba) {
@@ -99,12 +185,14 @@ function ativar(aba) {
   renderAbas();
   renderPainel();
   ajustar();
+  agendarMascaras(aba);
   msg.focus();
 }
 
 function fecharAba(aba) {
+  clearTimeout(aba.timerAviso);
   if (aba.viva && !confirm(`Encerrar “${aba.nome}”?`)) return;
-  if (aba.viva) api.fechar(aba.id);
+  if (aba.viva) { if (aba.chat) api.chat.fechar(aba.id); else api.fechar(aba.id); }
   aba.viva = false;
   aba.term.dispose();
   aba.el.remove();
@@ -115,7 +203,72 @@ function fecharAba(aba) {
   } else renderAbas();
 }
 
+// ---------- Mascaras: so respostas e processos ----------
+// Cobre o banner do Claude e a caixa de entrada dele (o workspace tem a sua). "Terminal completo" mostra tudo de novo.
+function criarMascara(aba) { const d = document.createElement('div'); d.className = 'mascara'; d.hidden = true; aba.el.appendChild(d); return d; }
+function mascaras(aba) {
+  const tela = aba.el.querySelector('.xterm-screen');
+  if (!tela || aba.el.hidden) return;
+  aba.mascaraTopo ??= criarMascara(aba);
+  aba.mascaraBase ??= criarMascara(aba);
+  const ligado = aba.viva && aba.provedor === 'claude' && aba.acao === 'abrir' && !aba.terminalCompleto;
+  const b = aba.term.buffer.active, linhas = [];
+  if (ligado) for (let i = 0; i < aba.term.rows; i++) linhas.push(b.getLine(b.viewportY + i)?.translateToString(true) || '');
+  const m = ligado ? window.acharMascaras(linhas, aba.estado === 'precisa') : { topo: null, base: null };
+  const area = aba.el.getBoundingClientRect(), t = tela.getBoundingClientRect(), h = t.height / aba.term.rows, y0 = t.top - area.top;
+  aba.mascaraTopo.hidden = !m.topo;
+  if (m.topo) Object.assign(aba.mascaraTopo.style, { top: `${y0 + m.topo[0] * h}px`, height: `${(m.topo[1] - m.topo[0] + 1) * h}px` });
+  aba.mascaraBase.hidden = m.base == null;
+  if (m.base != null) Object.assign(aba.mascaraBase.style, { top: `${y0 + m.base * h}px`, bottom: '0' });
+}
+function agendarMascaras(aba) { if (!aba.rafMascara) aba.rafMascara = requestAnimationFrame(() => { aba.rafMascara = 0; mascaras(aba); }); }
+
+// Pergunta com opcoes simples (uma pergunta, escolha unica) pode ser respondida pelo celular; as demais so no computador.
+function opcoesParaCelular(aba) {
+  const p = aba.pedidos?.[0];
+  if (aba.estado !== 'precisa' || p?.tipo !== 'escolha') return null;
+  const qs = p.entrada?.questions || [];
+  return qs.length === 1 && !qs[0].multiSelect ? { pergunta: qs[0].question, opcoes: (qs[0].options || []).map((o) => o.label).slice(0, 6) } : { pergunta: qs[0]?.question || '', opcoes: [] };
+}
+
+// Conversas e o fim da tela de cada uma, para o site do celular.
+function linhasDaTela(aba, n = 40) {
+  if (aba.chat) return aba.chat.linhas(n);
+  const b = aba.term.buffer.active, l = [];
+  for (let i = Math.max(0, b.length - 80); i < b.length; i++) l.push(b.getLine(i)?.translateToString(true) || '');
+  while (l.length && !l.at(-1).trim()) l.pop();
+  return l.slice(-n);
+}
+let tSnap;
+function snapshot() {
+  clearTimeout(tSnap);
+  tSnap = setTimeout(() => api.celularSnapshot(abas.filter((a) => a.id).map((a) => ({
+    id: a.id, nome: a.nome, modelo: a.modelo, chat: !!a.chat, avisar: a.avisar !== false, escolha: opcoesParaCelular(a), estado: a.estado, pergunta: a.estado === 'precisa' ? a.pergunta || '' : '', tela: linhasDaTela(a),
+  }))), 500);
+}
+
+// Comandos que chegam do celular.
+api.aoComandoCelular(async (c) => {
+  if (c.tipo === 'nova') {
+    const n = novaAba();
+    if (n && c.texto && await aguardarPronto(n)) enviar(c.texto, n);
+    return;
+  }
+  const aba = abas.find((a) => a.id === c.id);
+  if (!aba?.viva) return;
+  if (c.tipo === 'avisar') { aba.avisar = !!c.ligado; renderPainel(); snapshot(); return; } // sino pelo celular
+  if (c.tipo === 'enviar' && c.texto && aba.estado !== 'precisa') {
+    if (aba.nomeAuto) { aba.nome = c.texto.replace(/\s+/g, ' ').slice(0, 42); aba.nomeAuto = false; renderAbas(); if (aba === ativa) $('#titulo').value = aba.nome; }
+    enviar(c.texto, aba);
+  } else if (c.tipo === 'escolher' && aba.chat && aba.estado === 'precisa') {
+    const p = aba.pedidos?.[0], q = p?.entrada?.questions?.[0];
+    if (p?.tipo === 'escolha' && p.entrada.questions.length === 1 && !q.multiSelect && (q.options || []).some((o) => o.label === c.resposta)) { p.cartao?.classList.add('respondida'); responderEscolha(aba, p.pedido, { [q.question]: c.resposta }); }
+  } else if (c.tipo === 'decidir' && aba.estado === 'precisa' && (c.pergunta == null || c.pergunta === (aba.pergunta || ''))) decidir(aba, !!c.sim);
+  else if (c.tipo === 'parar') parar(aba);
+});
+
 function renderAbas() {
+  snapshot();
   const lista = $('#abas');
   lista.replaceChildren(...abas.map((a) => {
     const li = document.createElement('li');
@@ -141,8 +294,10 @@ function renderPainel() {
   $('#titulo').value = a ? a.nome : '';
   $('#titulo').disabled = !a;
   document.querySelectorAll('#modelo button').forEach((b) => {
-    b.setAttribute('aria-checked', String(a?.modelo === b.dataset.modelo));
-    b.disabled = !a;
+    const auto = b.dataset.modelo === 'auto';
+    b.setAttribute('aria-checked', String(auto ? a?.modo === 'auto' : a?.modo !== 'auto' && a?.modelo === b.dataset.modelo));
+    b.disabled = !a || a.provedor !== 'claude';
+    if (auto) b.querySelector('small').textContent = a?.modo === 'auto' ? `agora: ${NOME_MODELO[a.modelo]}` : 'escolhe sozinho';
   });
   const ea = $('#estado-ativo');
   ea.hidden = !a;
@@ -152,36 +307,84 @@ function renderPainel() {
     ea.querySelector('b').textContent = ESTADO[a.estado];
   }
   document.querySelectorAll('.teclas-base [data-acao]').forEach((b) => {
-    if (!['menor', 'maior'].includes(b.dataset.acao)) b.disabled = !a?.viva;
+    b.disabled = !a?.viva || (a.provedor !== 'claude' && b.dataset.acao !== 'parar') || (a.estado === 'precisa' && b.dataset.acao !== 'parar');
   });
+  $('#terminais').dataset.estado = a?.estado || '';
+  const coberto = !!a && !a.chat && a.provedor === 'claude' && a.acao === 'abrir'; // so o terminal do Claude tem banner e caixa para cobrir
+  $('#btn-terminal').hidden = !!a?.chat;
+  document.querySelector('[data-acao="parar"]').hidden = !(a?.estado === 'trabalhando' || a?.estado === 'precisa'); // Parar so aparece quando ha o que parar
+  $('#btn-terminal').disabled = !coberto;
+  $('#btn-terminal').setAttribute('aria-pressed', String(!!a?.terminalCompleto));
   const precisa = a?.estado === 'precisa';
-  $('#faixa').hidden = !precisa;
+  const escolhendo = precisa && a?.pedidos?.[0]?.tipo === 'escolha'; // pergunta com opcoes: responde-se no cartao da conversa
+  $('#faixa').hidden = !precisa || escolhendo;
   if (precisa) $('#faixa-pergunta').textContent = a.pergunta || 'Escolha uma opção.';
   msg.disabled = !a?.viva || precisa;
   $('#composer').classList.toggle('precisa', precisa);
-  msg.placeholder = precisa ? 'Responda na faixa acima primeiro.'
+  msg.placeholder = escolhendo ? 'Escolha uma das opções na conversa.' : precisa ? 'Responda na faixa acima primeiro.'
     : a?.viva ? 'Escreva o que você precisa. Enter envia, Shift+Enter quebra a linha.'
     : cfg.pastaMae ? 'Abra uma conversa para escrever.' : 'Escolha a pasta de trabalho para começar.';
   atualizarEnviar();
+  desenharUso();
+  desenharPlano();
 }
 const atualizarEnviar = () => { $('#enviar').disabled = msg.disabled || !msg.value.trim(); };
 
 function ajustar() {
-  if (!ativa) return;
+  if (!ativa || ativa.chat) return;
   ativa.fit.fit();
+  agendarMascaras(ativa);
   if (ativa.viva) api.redimensionar(ativa.id, ativa.term.cols, ativa.term.rows);
 }
 new ResizeObserver(() => ajustar()).observe($('#terminais'));
 
 api.aoReceber((id, d) => abas.find((a) => a.id === id)?.term.write(d));
-api.aoSair((id) => { const a = abas.find((x) => x.id === id); if (a) encerrada(a); });
+api.aoSair((id) => {
+  const a = abas.find((x) => x.id === id);
+  if (!a) return;
+  if (a.acao !== 'abrir') { // entrar/sair da conta: mantem a aba para ler o resultado
+    a.viva = false;
+    a.term.write('\r\n\x1b[32mTerminou. Você pode fechar esta aba.\x1b[0m\r\n');
+    mudarEstado(a, 'encerrada');
+    return;
+  }
+  encerrada(a);
+});
 
 // ---------- Enviar texto para o Claude ----------
-function enviar(texto, aba = ativa) {
+function parar(aba) { if (!aba?.viva) return; if (aba.chat) api.chat.interromper(aba.id); else api.escrever(aba.id, '\x1b'); }
+
+async function enviar(texto, aba = ativa) {
   if (!aba?.viva) return;
+  if (aba.chat) { // chat: manda a mensagem pelo canal estruturado (mesmo custo do terminal)
+    if (aba.estado === 'precisa') { aba.chat.nota('Responda ao pedido de permissão antes de continuar.'); return; }
+    if (aba.modo === 'auto' && aba.estado === 'pronto' && !texto.startsWith('/')) {
+      const m = window.escolherModelo(texto);
+      if (m !== aba.modelo) { aba.modelo = m; api.chat.modelo(aba.id, m); renderAbas(); if (aba === ativa) renderPainel(); }
+    }
+    if (texto.startsWith('/compact')) aba.chat.nota('Resumindo a conversa…'); else aba.chat.usuario(texto);
+    mudarEstado(aba, 'trabalhando');
+    api.chat.enviar(aba.id, texto);
+    return;
+  }
+  // Modo Auto: antes de cada pedido (nao de comandos), troca para o modelo que serve.
+  if (aba.modo === 'auto' && aba.estado === 'pronto' && !texto.startsWith('/')) {
+    const m = window.escolherModelo(texto);
+    if (m !== aba.modelo) {
+      aba.modelo = m;
+      renderAbas();
+      if (aba === ativa) renderPainel();
+      await digitar(aba, `/model ${m}`);
+      await new Promise((r) => setTimeout(r, 800));
+      if (!aba.viva) return;
+    }
+  }
+  await digitar(aba, texto);
+}
+function digitar(aba, texto) {
   // Texto com varias linhas vai como "colar", para o Claude nao enviar no meio.
   api.escrever(aba.id, texto.includes('\n') ? `\x1b[200~${texto}\x1b[201~` : texto);
-  setTimeout(() => api.escrever(aba.id, '\r'), 200);
+  return new Promise((r) => setTimeout(() => { api.escrever(aba.id, '\r'); r(); }, 200));
 }
 
 function enviarMensagem() {
@@ -195,7 +398,7 @@ function enviarMensagem() {
 $('#composer').addEventListener('submit', (e) => { e.preventDefault(); enviarMensagem(); });
 msg.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviarMensagem(); }
-  else if (e.key === 'Escape' && !msg.value && ativa?.viva) api.escrever(ativa.id, '\x1b');
+  else if (e.key === 'Escape' && !msg.value && ativa?.viva) parar(ativa);
 });
 function crescer() { msg.style.height = 'auto'; msg.style.height = `${msg.scrollHeight}px`; atualizarEnviar(); }
 msg.addEventListener('input', crescer);
@@ -210,8 +413,8 @@ function inserirCaminhos(caminhos) {
 }
 $('#anexar').addEventListener('click', async () => { const p = await api.escolherArquivo(); if (p) inserirCaminhos([p]); });
 
-$('#faixa-sim').addEventListener('click', () => ativa?.viva && api.escrever(ativa.id, '\r'));
-$('#faixa-nao').addEventListener('click', () => ativa?.viva && api.escrever(ativa.id, '\x1b'));
+$('#faixa-sim').addEventListener('click', () => decidir(ativa, true));
+$('#faixa-nao').addEventListener('click', () => decidir(ativa, false));
 
 // ---------- Atalhos (teclas F1, F2...) ----------
 // Espera o Claude abrir antes de mandar o pedido (ate 30 s).
@@ -223,7 +426,7 @@ async function aguardarPronto(aba) {
 
 async function usarAtalho(atalho) {
   if (!cfg.pastaMae) return mostrarBoasVindas();
-  if (!ativa) novaAba();
+  if (!ativa || ativa.acao !== 'abrir') novaAba(); // aba de login/logout nao serve para atalho
   else if (!ativa.viva) iniciarProcesso(ativa);
   if (ativa.estado === 'iniciando' && !(await aguardarPronto(ativa))) return;
   if (ativa.estado === 'precisa') { $('#faixa').animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 240); return; }
@@ -241,7 +444,8 @@ const ultimaPasta = (p) => p.split(/[\\/]/).filter(Boolean).pop() || p;
 function mostrarPasta(nomeEl, caminhoEl, p) {
   nomeEl.textContent = p ? ultimaPasta(p) : 'Nenhuma pasta escolhida';
   nomeEl.classList.toggle('vazia', !p);
-  caminhoEl.textContent = p ? `\u200e${p}\u200e` : '';
+  nomeEl.title = p || '';
+  caminhoEl.textContent = caminhoEl.closest('.pasta') ? '' : (p ? `\u200e${p}\u200e` : ''); // na coluna so o nome (o caminho completo fica na dica)
   caminhoEl.title = p || '';
 }
 
@@ -292,6 +496,7 @@ window.addEventListener('keydown', (e) => {
   const f = /^F(\d{1,2})$/.exec(e.key);
   let feito = true;
   if (f && !ctrl && !e.altKey && cfg.atalhos[f[1] - 1]) usarAtalho(cfg.atalhos[f[1] - 1]);
+  else if (ctrl && k === '/') abrirAjuda();
   else if (ctrl && e.shiftKey && k === 'n') api.novaJanela();
   else if (ctrl && !e.shiftKey && k === 't') novaAba();
   else if (ctrl && !e.shiftKey && k === 'w') { if (ativa) fecharAba(ativa); }
@@ -307,34 +512,106 @@ window.addEventListener('keydown', (e) => {
 
 // ---------- Botoes ----------
 const ACOES = {
-  parar: () => ativa?.viva && api.escrever(ativa.id, '\x1b'),
-  nova: () => enviar('/clear'),
+  parar: () => parar(ativa),
+  nova: () => { if (ativa?.chat) { api.chat.fechar(ativa.id); ativa.chat.limpar(); iniciarProcesso(ativa); } else enviar('/clear'); },
   resumir: () => enviar('/compact'),
-  retomar: () => { enviar('/resume'); ativa?.term.focus(); },
-  menor: () => mudarFonte(-1),
-  maior: () => mudarFonte(1),
+  retomar: () => { if (ativa?.chat) return abrirRetomar(); if (ativa) { ativa.terminalCompleto = true; mascaras(ativa); renderPainel(); } enviar('/resume'); ativa?.term.focus(); }, // o menu aparece no lugar da caixa: mostra o terminal inteiro
 };
 document.querySelectorAll('[data-acao]').forEach((b) => b.addEventListener('click', () => ACOES[b.dataset.acao]()));
 
 function mudarFonte(d) {
   cfg.fonte = Math.min(28, Math.max(10, cfg.fonte + d));
+  $('#terminais').style.setProperty('--chat-fonte', `${cfg.fonte}px`);
   for (const a of abas) a.term.options.fontSize = cfg.fonte;
   ajustar();
   api.salvarConfig(cfg);
 }
 
 document.querySelectorAll('#modelo button').forEach((b) => b.addEventListener('click', () => {
-  if (!ativa || ativa.modelo === b.dataset.modelo) return;
+  if (!ativa) return;
+  if (b.dataset.modelo === 'auto') { ativa.modo = 'auto'; renderPainel(); return; } // vale a partir do proximo pedido
+  if (ativa.modo !== 'auto' && ativa.modelo === b.dataset.modelo) return;
+  ativa.modo = 'manual';
   ativa.modelo = b.dataset.modelo;
   renderAbas();
   renderPainel();
-  if (ativa.viva && ativa.estado !== 'precisa') enviar(`/model ${ativa.modelo}`);
+  if (ativa.viva && ativa.chat) api.chat.modelo(ativa.id, ativa.modelo);
+  else if (ativa.viva && ativa.estado !== 'precisa') enviar(`/model ${ativa.modelo}`);
 }));
 $('#titulo').addEventListener('input', (e) => { if (ativa) { ativa.nome = e.target.value || 'Conversa'; ativa.nomeAuto = false; renderAbas(); } });
 $('#titulo').addEventListener('keydown', (e) => { if (e.key === 'Enter') msg.focus(); });
 $('#nova-aba').addEventListener('click', () => novaAba());
 $('#vazio-nova').addEventListener('click', () => novaAba());
 $('#abrir-pasta').addEventListener('click', () => api.abrirPasta());
+
+// ---------- Enviar ao cliente (WhatsApp ou e-mail, sempre pelo Claude, com confirmacao) ----------
+const RAPIDAS = ['Bom dia! Segue o documento solicitado.', 'Pode confirmar o recebimento?', 'Estamos finalizando e retornamos em breve.', 'Precisamos de mais uma informação para continuar:'];
+let envio = { canal: 'whatsapp', anexo: '', estados: {}, clientes: [] };
+function desenharEnvio() {
+  const { canal, estados, clientes } = envio;
+  document.querySelectorAll('#env-canais button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.canal === canal)));
+  const est = estados[canal], nomeCanal = canal === 'whatsapp' ? 'o WhatsApp' : 'o e-mail';
+  const lista = clientes.filter((c) => (canal === 'whatsapp' ? c.whatsapp : c.email));
+  const aviso = est === 'desconectado' ? `Conecte ${nomeCanal} em Conexões para usar este canal.`
+    : est === 'envio-desligado' ? `O envio por ${canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'} está desligado. Ligue em Conexões.`
+    : !lista.length ? `Nenhum cliente cadastrado com ${canal === 'whatsapp' ? 'WhatsApp' : 'e-mail'}. Cadastre em Conexões, Clientes.` : '';
+  $('#env-aviso').hidden = !aviso; $('#env-aviso').textContent = aviso;
+  $('#env-form').hidden = !!aviso;
+  $('#env-conexoes').hidden = !aviso;
+  $('#env-enviar').hidden = !!aviso;
+  $('#env-cliente').replaceChildren(...lista.map((c) => Object.assign(document.createElement('option'), { value: c.nome, textContent: c.nome })));
+  $('#env-arquivo').textContent = envio.anexo ? envio.anexo.split(/[\\/]/).pop() : '';
+}
+async function abrirEnvio(arquivo = '') {
+  const [wa, em, clientes] = await Promise.all([api.whatsapp.info(), api.email.ler(), api.clientes.ler()]);
+  const estado = (ligado, envioLigado) => (!ligado ? 'desconectado' : envioLigado ? 'ok' : 'envio-desligado');
+  envio = { canal: envio.canal, anexo: arquivo, clientes, estados: { whatsapp: estado(wa.ativo && wa.status === 'conectado', wa.envio === 'ligado'), email: estado(em.usuario && em.senhaDefinida, em.envio === 'ligado') } };
+  $('#env-texto').value = '';
+  $('#env-rapidas').replaceChildren(...RAPIDAS.map((t) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'chip', textContent: t }); b.addEventListener('click', () => { const x = $('#env-texto'); x.value = (x.value ? `${x.value} ` : '') + t; x.focus(); }); return b; }));
+  desenharEnvio();
+  $('#dlg-enviar').showModal();
+}
+document.querySelectorAll('#env-canais button').forEach((b) => b.addEventListener('click', () => { envio.canal = b.dataset.canal; desenharEnvio(); }));
+$('#btn-enviar-cliente').addEventListener('click', () => abrirEnvio());
+$('#env-anexar').addEventListener('click', async () => { const p = await api.escolherArquivo(); if (p) { envio.anexo = p; desenharEnvio(); } });
+$('#env-conexoes').addEventListener('click', () => { $('#dlg-enviar').close(); $('#btn-conexoes').click(); });
+$('#env-enviar').addEventListener('click', async () => {
+  const texto = $('#env-texto').value.trim(), cliente = $('#env-cliente').value;
+  if (!cliente || !texto) { $('#env-texto').focus(); return; }
+  const anexo = envio.anexo ? ` Anexe o arquivo "${envio.anexo}".` : '';
+  const pedido = envio.canal === 'whatsapp'
+    ? `Envie por WhatsApp para o cliente "${cliente}" esta mensagem: "${texto}".${anexo} Mostre o texto final e envie só depois da minha confirmação.`
+    : `Envie um e-mail para o cliente "${cliente}" com um assunto curto que você escolher e este texto: "${texto}".${anexo} Mostre o assunto e o texto finais e envie só depois da minha confirmação.`;
+  $('#dlg-enviar').close();
+  if (!cfg.pastaMae) return mostrarBoasVindas();
+  if (!ativa || ativa.acao !== 'abrir' || !ativa.viva) { novaAba(); await aguardarPronto(ativa); }
+  if (ativa.nomeAuto) { ativa.nome = `Envio para ${cliente}`.slice(0, 42); ativa.nomeAuto = false; renderAbas(); $('#titulo').value = ativa.nome; }
+  enviar(pedido);
+});
+
+// ---------- Retomar anterior (chat) ----------
+async function abrirRetomar() {
+  const aba = ativa; // a aba de agora (um comando do celular pode trocar a ativa com o painel aberto)
+  const lista = $('#retomar-lista');
+  lista.replaceChildren(Object.assign(document.createElement('p'), { className: 'nota', textContent: 'Procurando…' }));
+  $('#dlg-retomar').showModal();
+  const itens = await api.chat.sessoes();
+  lista.replaceChildren(...(itens.length ? itens.map((s) => {
+    const b = document.createElement('button');
+    b.className = 'retomar-item';
+    b.append(Object.assign(document.createElement('b'), { textContent: s.titulo }), Object.assign(document.createElement('small'), { textContent: new Date(s.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) }));
+    b.addEventListener('click', () => {
+      $('#dlg-retomar').close();
+      if (!abas.includes(aba)) return;
+      api.chat.fechar(aba.id);
+      aba.chat.limpar();
+      aba.chat.nota(`Conversa retomada: “${s.titulo}”. O Claude lembra do que foi dito, mas as mensagens antigas não aparecem aqui.`);
+      aba.nome = s.titulo.slice(0, 42); aba.nomeAuto = false; renderAbas();
+      iniciarProcesso(aba, s.id);
+    });
+    return b;
+  }) : [Object.assign(document.createElement('p'), { className: 'nota', textContent: 'Nenhuma conversa anterior nesta pasta. (Se o histórico é apagado ao fechar, ligue-o em Configurações.)' })]));
+}
 
 // ---------- Boas-vindas ----------
 function mostrarBoasVindas() { $('#boas-vindas').hidden = false; $('#vazio').hidden = true; }
@@ -356,6 +633,11 @@ function abrirConfig(secao) {
   rascunho = structuredClone(cfg);
   mostrarPasta($('#cfg-pasta-nome'), $('#cfg-pasta'), rascunho.pastaMae);
   $('#cfg-modelo').value = rascunho.modelo;
+  rascunho.modeloProvedor ??= { codex: '', gemini: '' };
+  $('#cfg-provedor').value = rascunho.provedor || 'claude';
+  $('#cfg-uso-vivo').checked = !!rascunho.usoAoVivo;
+  $('#cfg-modo').value = rascunho.modoConversa || 'chat';
+  verificarCli();
   $('#cfg-fonte').value = rascunho.fonte;
   $('#cfg-apagar').checked = rascunho.apagarConversasAoFechar;
   renderEditorAtalhos();
@@ -411,9 +693,44 @@ $('#cfg-trocar-pasta').addEventListener('click', async () => {
   const p = await api.escolherPasta();
   if (p) { rascunho.pastaMae = p; mostrarPasta($('#cfg-pasta-nome'), $('#cfg-pasta'), p); }
 });
+// IA e login: o login de cada CLI e feito no proprio programa dele, numa aba do workspace.
+async function verificarCli() {
+  const p = $('#cfg-provedor').value;
+  $('#cfg-modelo').closest('label').hidden = p !== 'claude';
+  $('#cfg-modelo-outro-campo').hidden = p === 'claude';
+  $('#cfg-modelo-outro').value = rascunho.modeloProvedor?.[p] || '';
+  $('#cfg-logout').hidden = p === 'gemini'; // o Gemini nao tem comando de sair
+  $('#cfg-uso-vivo-campo').hidden = p !== 'claude';
+  $('#cfg-modo-campo').hidden = p !== 'claude';
+  $('#cfg-cli-status').textContent = 'Verificando…';
+  const r = await api.verificarProvedor(p);
+  $('#cfg-cli-status').textContent = r.instalado ? `${PROV[p]} instalado${r.versao ? ` (${r.versao})` : ''}. Use Entrar / trocar conta para escolher a conta.` : `${PROV[p]} não foi encontrado neste computador. ${r.instalar || ''}`;
+}
+$('#cfg-provedor').addEventListener('change', (e) => {
+  const antes = rascunho.provedor || 'claude';
+  if (antes !== 'claude') rascunho.modeloProvedor[antes] = $('#cfg-modelo-outro').value.trim();
+  rascunho.provedor = e.target.value;
+  verificarCli();
+});
+$('#cfg-uso-vivo').addEventListener('change', (e) => {
+  if (e.target.checked && !confirm('Autorizar o workspace a ler o token do seu login do Claude (somente leitura) para consultar o uso na Anthropic?')) e.target.checked = false;
+});
+const abrirConta = (acao) => {
+  if (!cfg.pastaMae) return alert('Escolha a pasta de trabalho primeiro.');
+  const p = $('#cfg-provedor').value;
+  if (acao === 'logout' && !confirm(`Sair da conta ${PROV[p]} neste computador?`)) return;
+  $('#dlg-config').close();
+  novaAba(undefined, { provedor: p, acao });
+};
+$('#cfg-login').addEventListener('click', () => abrirConta('login'));
+$('#cfg-logout').addEventListener('click', () => abrirConta('logout'));
 $('#cfg-cancelar').addEventListener('click', () => $('#dlg-config').close());
 $('#cfg-salvar').addEventListener('click', async () => {
   rascunho.modelo = $('#cfg-modelo').value;
+  rascunho.provedor = $('#cfg-provedor').value;
+  rascunho.usoAoVivo = $('#cfg-uso-vivo').checked;
+  rascunho.modoConversa = $('#cfg-modo').value;
+  if (rascunho.provedor !== 'claude') rascunho.modeloProvedor[rascunho.provedor] = $('#cfg-modelo-outro').value.trim();
   rascunho.fonte = Math.min(28, Math.max(10, Number($('#cfg-fonte').value) || 15));
   rascunho.apagarConversasAoFechar = $('#cfg-apagar').checked;
   rascunho.atalhos = rascunho.atalhos.filter((a) => a.rotulo.trim() && a.prompt.trim());
@@ -425,9 +742,207 @@ $('#cfg-salvar').addEventListener('click', async () => {
 
 api.aoMudarConfig((c) => {
   cfg = c;
+  $('#terminais').style.setProperty('--chat-fonte', `${cfg.fonte}px`);
   for (const a of abas) a.term.options.fontSize = cfg.fonte;
   ajustar();
   renderAtalhos();
+});
+
+// ---------- Guia de uso ----------
+const semAcento = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function comMarca(el, texto, termos) {
+  const plano = semAcento(texto), marcas = [];
+  for (const t of termos) for (let i = plano.indexOf(t); i >= 0; i = plano.indexOf(t, i + t.length)) marcas.push([i, i + t.length]);
+  marcas.sort((a, b) => a[0] - b[0]);
+  let pos = 0;
+  for (const [ini, fim] of marcas) {
+    if (ini < pos) continue;
+    el.append(texto.slice(pos, ini));
+    const m = document.createElement('mark'); m.textContent = texto.slice(ini, fim); el.append(m);
+    pos = fim;
+  }
+  el.append(texto.slice(pos));
+}
+function desenharAjuda(q = '') {
+  const termos = semAcento(q).split(/\s+/).filter(Boolean);
+  const box = $('#ajuda-corpo');
+  box.replaceChildren();
+  let secao = '', achou = 0;
+  for (const t of window.AJUDA) {
+    if (!termos.every((x) => semAcento(`${t.secao} ${t.titulo} ${t.texto.join(' ')}`).includes(x))) continue;
+    achou++;
+    if (t.secao !== secao) { secao = t.secao; const h = document.createElement('h2'); h.className = 'legenda'; h.textContent = secao; box.append(h); }
+    const d = document.createElement('details');
+    d.className = 'topico';
+    d.open = termos.length > 0 || achou === 1;
+    const s = document.createElement('summary'), titulo = document.createElement('span'); comMarca(titulo, t.titulo, termos); s.append(titulo); d.append(s);
+    const corpo = document.createElement('div'); corpo.className = 'topico-corpo';
+    let ul = null;
+    for (const linha of t.texto) {
+      if (linha.startsWith('- ')) { if (!ul) { ul = document.createElement('ul'); corpo.append(ul); } const li = document.createElement('li'); comMarca(li, linha.slice(2), termos); ul.append(li); }
+      else { ul = null; const p = document.createElement('p'); comMarca(p, linha, termos); corpo.append(p); }
+    }
+    d.append(corpo);
+    box.append(d);
+  }
+  if (!achou) { const p = document.createElement('p'); p.className = 'nota'; p.textContent = `Nada encontrado para "${q}". Tente outra palavra, como modelo, whatsapp ou celular.`; box.append(p); }
+}
+function abrirAjuda() { $('#ajuda-q').value = ''; desenharAjuda(); $('#dlg-ajuda').showModal(); $('#ajuda-q').focus(); }
+$('#btn-ajuda').addEventListener('click', abrirAjuda);
+$('#ajuda-q').addEventListener('input', (e) => desenharAjuda(e.target.value));
+
+$('#btn-terminal').addEventListener('click', () => { if (!ativa) return; ativa.terminalCompleto = !ativa.terminalCompleto; mascaras(ativa); renderPainel(); });
+$('#sino').addEventListener('click', () => {
+  if (!ativa) return;
+  if (!celularAtivo) { $('#btn-conexoes').click(); return; }
+  ativa.avisar = ativa.avisar === false;
+  renderPainel();
+});
+
+// ---------- Uso da conta ----------
+// O Claude informa a % usada e quando reinicia; so aparece depois da primeira mensagem.
+let uso = null;
+function janelaUso(id, j, comDia) {
+  const el = $(id), vivo = j && j.resets_at * 1000 > Date.now();
+  const pct = vivo ? Math.min(100, Math.round(j.used_percentage)) : null;
+  el.querySelector('b').textContent = pct == null ? '—' : `${pct}%`;
+  el.querySelector('i').style.setProperty('--p', (pct || 0) / 100);
+  el.toggleAttribute('data-alto', pct >= 90);
+  const quando = new Date((j?.resets_at || 0) * 1000);
+  el.querySelector('small').textContent = vivo
+    ? `reinicia ${comDia ? quando.toLocaleDateString('pt-BR', { weekday: 'short' }) + ' ' : ''}${quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+    : ''; // sem janela ativa: so o traco (a dica fica no title do bloco)
+}
+function desenharUso() {
+  const prov = provedorAtual();
+  $('.uso').toggleAttribute('data-sem-uso', prov !== 'claude');
+  $('#uso-nota').textContent = prov === 'claude' ? '' : `O contador de sessão e semana só existe para o Claude. Para ${PROV[prov]}, veja o limite no próprio programa.`;
+  janelaUso('#uso-sessao', uso?.sessao, false); janelaUso('#uso-semana', uso?.semana, true);
+  $('.uso').title = !uso ? 'O uso aparece depois da primeira mensagem ao Claude.' : `“—” = nenhuma janela ativa agora. Última leitura às ${new Date(uso.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${uso.fonte === 'ao vivo' ? ' (consulta ao vivo)' : '. Atualiza a cada resposta do Claude; para ver ao vivo, ligue em Configurações, Opções avançadas'}.`;
+}
+// O contador e o plano seguem a IA da conversa ativa (ou a escolhida em Configuracoes, sem conversa).
+let planos = {};
+const provedorAtual = () => ativa?.provedor || cfg?.provedor || 'claude';
+function desenharPlano() {
+  const p = planos[provedorAtual()];
+  $('#uso-plano').hidden = !p;
+  $('#uso-plano').replaceChildren('Plano ', Object.assign(document.createElement('b'), { textContent: p || '' }));
+}
+async function carregarPlanos() { planos = await api.lerPlano(); desenharPlano(); }
+api.aoMudarPlano(carregarPlanos);
+api.aoMudarUso((u) => { uso = u; desenharUso(); });
+setInterval(desenharUso, 60000);
+
+// ---------- Conexoes ----------
+// A imagem do QR so existe quando ha codigo (sem <img> vazio na tela).
+function mostrarQr(el, dataUrl, alt) {
+  el.hidden = !dataUrl;
+  el.replaceChildren(...(dataUrl ? [Object.assign(new Image(), { src: dataUrl, alt, className: 'qr' })] : []));
+}
+// ---- Clientes ----
+let clientes = [];
+function desenharClientes() {
+  const box = $('#cli-lista');
+  box.replaceChildren();
+  if (!clientes.length) box.innerHTML = '<p class="nota">Nenhum cliente cadastrado.</p>';
+  clientes.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'cliente-ed';
+    d.innerHTML = `<div class="nome"><input data-k="nome" placeholder="Nome do cliente" aria-label="Nome do cliente"><button class="icone remover" title="Remover" aria-label="Remover cliente"><svg class="ic"><use href="#i-fechar"/></svg></button></div>
+      <input data-k="whatsapp" placeholder="WhatsApp: (11) 98765-4321" aria-label="WhatsApp" inputmode="tel">
+      <input data-k="email" placeholder="E-mail" aria-label="E-mail" type="email">
+      <input data-k="grupo" placeholder="Grupo do WhatsApp: id (xxx@g.us, mais seguro) ou nome exato" aria-label="Grupo do WhatsApp" style="grid-column:1/-1">`;
+    d.querySelectorAll('input').forEach((inp) => { inp.value = c[inp.dataset.k] || ''; inp.addEventListener('input', () => { c[inp.dataset.k] = inp.value; }); });
+    d.querySelector('.remover').addEventListener('click', () => { clientes.splice(i, 1); desenharClientes(); });
+    box.appendChild(d);
+  });
+}
+$('#cli-novo').addEventListener('click', () => { clientes.push({ nome: '', whatsapp: '', email: '', grupo: '' }); desenharClientes(); $('#cli-lista').lastElementChild.querySelector('input').focus(); });
+$('#cli-salvar').addEventListener('click', async () => {
+  try { clientes = await api.clientes.salvar(clientes); desenharClientes(); $('#cli-resultado').textContent = 'Clientes salvos.'; }
+  catch (e) { $('#cli-resultado').textContent = limparErro(e); }
+});
+const limparErro = (e) => String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+
+// ---- WhatsApp ----
+const STATUS_WA = { desligado: 'Desligado.', iniciando: 'Conectando…', qr: 'Aguardando você escanear o código.', conectado: 'Conectado.', desconectado: 'O WhatsApp foi desconectado pelo celular. Desvincule e conecte de novo.', erro: 'Não foi possível conectar.' };
+async function atualizarWhatsapp() {
+  const i = await api.whatsapp.info();
+  $('#wa-ativo').checked = i.ativo;
+  $('#wa-corpo').hidden = !i.ativo;
+  $('#wa-status').textContent = i.erro ? `${STATUS_WA[i.status]} ${i.erro}` : STATUS_WA[i.status];
+  $('#wa-qr-dica').hidden = !i.qr;
+  mostrarQr($('#wa-qr'), i.qr, 'Código para conectar o WhatsApp');
+  if (document.activeElement !== $('#wa-leitura')) $('#wa-leitura').value = i.leitura;
+  if (document.activeElement !== $('#wa-envio')) $('#wa-envio').value = i.envio;
+  const r = i.resumo;
+  $('#wa-resumo').textContent = `Envios nas últimas 24 h: ${r.hoje} de ${r.limiteDia}.${i.novo ? ' Número recente: limites reduzidos por 7 dias.' : ''}${r.ultimoBloqueio ? ` Último bloqueio: ${r.ultimoBloqueio.motivo}` : ''}`;
+}
+api.whatsapp.aoMudar(() => { if ($('#dlg-conexoes').open) atualizarWhatsapp(); });
+$('#wa-ativo').addEventListener('change', async (e) => { await api.whatsapp.ativar(e.target.checked); atualizarWhatsapp(); });
+const salvarWa = async () => { await api.whatsapp.config({ leitura: $('#wa-leitura').value, envio: $('#wa-envio').value }); atualizarWhatsapp(); };
+$('#wa-leitura').addEventListener('change', async (e) => {
+  if (e.target.value === 'tudo' && !confirm('O Claude poderá ler todas as suas conversas, inclusive as pessoais. Continuar?')) { e.target.value = 'clientes'; return; }
+  salvarWa();
+});
+$('#wa-envio').addEventListener('change', salvarWa);
+$('#wa-desvincular').addEventListener('click', async () => {
+  if (!confirm('Desvincular o WhatsApp? A sessão e as mensagens guardadas aqui serão apagadas.')) return;
+  await api.whatsapp.desvincular();
+  atualizarWhatsapp();
+});
+
+// ---- E-mail ----
+async function carregarEmail() {
+  const e = await api.email.ler();
+  $('#em-usuario').value = e.usuario; $('#em-senha').value = ''; $('#em-senha').placeholder = e.senhaDefinida ? '(guardada; deixe em branco para manter)' : '';
+  $('#em-imap').value = e.imap.host; $('#em-imap-porta').value = e.imap.port; $('#em-smtp').value = e.smtp.host; $('#em-smtp-porta').value = e.smtp.port;
+  $('#em-leitura').value = e.leitura; $('#em-envio').value = e.envio;
+}
+const dadosEmail = () => ({ usuario: $('#em-usuario').value, senha: $('#em-senha').value, imap: { host: $('#em-imap').value, port: $('#em-imap-porta').value }, smtp: { host: $('#em-smtp').value, port: $('#em-smtp-porta').value }, leitura: $('#em-leitura').value, envio: $('#em-envio').value });
+$('#em-salvar').addEventListener('click', async () => {
+  try { await api.email.salvar(dadosEmail()); $('#em-resultado').textContent = 'Salvo.'; carregarEmail(); } catch (e) { $('#em-resultado').textContent = limparErro(e); }
+});
+$('#em-testar').addEventListener('click', async () => { $('#em-resultado').textContent = 'Testando…'; $('#em-resultado').textContent = await api.email.testar(); });
+$('#em-remover').addEventListener('click', async () => {
+  if (!confirm('Remover o e-mail e a senha guardada?')) return;
+  await api.email.remover(); carregarEmail(); $('#em-resultado').textContent = 'Removido.';
+});
+$('#em-leitura').addEventListener('change', (e) => { if (e.target.value === 'tudo' && !confirm('O Claude poderá ler toda a caixa de entrada. Continuar?')) e.target.value = 'clientes'; });
+
+
+async function atualizarCelular() {
+  const i = await api.celular.info();
+  $('#cel-ativo').checked = i.ativo;
+  celularAtivo = i.ativo;
+  renderPainel();
+  $('#cel-corpo').hidden = !i.ativo;
+  if (document.activeElement !== $('#cel-host')) $('#cel-host').value = i.host;
+  mostrarQr($('#cel-qr'), i.qr && i.ligado ? i.qr : '', 'Código para conectar o celular');
+  $('#cel-aparelhos').textContent = !i.ativo ? '' : !i.ligado ? 'Desligado: veja a mensagem acima.'
+    : i.qr ? `Celulares com aviso ativo: ${i.aparelhos}. O código só vale neste computador; quem o escanear passa a ter acesso.` : 'Escreva o nome do computador no Tailscale para gerar o código.';
+}
+$('#btn-conexoes').addEventListener('click', async () => {
+  for (const r of ['#cel-resultado', '#cli-resultado', '#em-resultado']) $(r).textContent = '';
+  $('#dlg-conexoes').showModal();
+  atualizarCelular(); atualizarWhatsapp(); carregarEmail();
+  clientes = await api.clientes.ler(); desenharClientes();
+});
+$('#cel-ativo').addEventListener('change', async (e) => {
+  const r = await api.celular.ativar(e.target.checked);
+  $('#cel-resultado').textContent = r.erro || '';
+  atualizarCelular();
+});
+$('#cel-host').addEventListener('change', async (e) => { await api.celular.host(e.target.value); atualizarCelular(); });
+$('#cel-preparar').addEventListener('click', async () => {
+  $('#cel-resultado').textContent = 'Preparando…';
+  $('#cel-resultado').textContent = await api.celular.preparar() || 'Pronto.';
+  atualizarCelular();
+});
+$('#cel-renovar').addEventListener('click', async () => {
+  if (!confirm('Gerar outro código? Os celulares conectados vão precisar escanear de novo.')) return;
+  await api.celular.renovar();
+  atualizarCelular();
 });
 
 // ---------- Limpeza ----------
@@ -437,7 +952,8 @@ async function medir() {
   const t = await api.medirLimpeza();
   document.querySelectorAll('[data-tam]').forEach((b) => { b.textContent = formatar(t[b.dataset.tam] || 0); });
 }
-$('#btn-limpeza').addEventListener('click', () => { $('#lp-resultado').textContent = ''; $('#dlg-limpeza').showModal(); medir(); });
+const abrirLimpeza = () => { $('#lp-resultado').textContent = ''; $('#dlg-limpeza').showModal(); medir(); };
+$('#cfg-limpar').addEventListener('click', () => { $('#dlg-config').close(); abrirLimpeza(); });
 $('#lp-cancelar').addEventListener('click', () => $('#dlg-limpeza').close());
 $('#lp-limpar').addEventListener('click', async () => {
   const quais = [...document.querySelectorAll('#dlg-limpeza input:checked')].map((i) => i.value);
@@ -455,10 +971,42 @@ $('#lp-limpar').addEventListener('click', async () => {
   if (ativa) iniciarProcesso(ativa); else novaAba();
 });
 
+// ---------- Entrada ----------
+// A placa liga e a logo voa ate o lugar dela no topo. Clique ou tecla pula.
+const entrada = $('#entrada');
+let pousou = false;
+let liberarInicio;
+const inicioLiberado = new Promise((r) => { liberarInicio = r; }); // a conversa so abre depois do desenho da logo: nada pesado enquanto anima
+function pousar(rapido) {
+  if (pousou) return;
+  pousou = true;
+  liberarInicio();
+  const logo = $('#entrada-logo'), alvo = $('.placa .logo');
+  const fim = () => { document.body.classList.remove('entrando'); entrada.remove(); };
+  entrada.classList.add('voando'); // fundo, linha e legenda somem
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setTimeout(fim, 300);
+  const a = logo.getBoundingClientRect(), b = alvo.getBoundingClientRect();
+  logo.style.transformOrigin = '0 0';
+  setTimeout(fim, (rapido ? 350 : 850) + 600); // rede de seguranca: janela encoberta ou minimizada pausa a animacao
+  logo.animate(
+    [{ transform: 'none' }, { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width})` }],
+    { duration: rapido ? 350 : 850, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'forwards' },
+  ).onfinish = fim;
+}
+document.body.classList.add('entrando');
+setTimeout(() => pousar(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 600 : 2100);
+entrada.addEventListener('click', () => pousar(true));
+window.addEventListener('keydown', () => pousar(true), { once: true });
+
 // ---------- Inicio ----------
 (async () => {
+  celularAtivo = await api.celular.ativo();
+  uso = await api.lerUso();
+  desenharUso();
   cfg = await api.lerConfig();
+  $('#terminais').style.setProperty('--chat-fonte', `${cfg.fonte}px`);
+  carregarPlanos();
   renderAtalhos();
   renderPainel();
-  if (cfg.pastaMae) novaAba(); else mostrarBoasVindas();
+  if (cfg.pastaMae) { await inicioLiberado; novaAba(); } else mostrarBoasVindas();
 })();

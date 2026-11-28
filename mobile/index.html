@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d5d8d3">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<title>CZAP Workspace</title>
+<style>
+  :root { --chapa:#d5d8d3; --alta:#f4f5f1; --clara:#e6e8e3; --funda:#c4c8c2; --tinta:#1d2125; --tinta2:#474e54; --tinta3:#4f565c; --terminal:#e9ebe6; --ambar:#ffb400; --ambar-texto:#704b00; --verde:#2f9e57; --verm:#9c2f1d; --apagado:#a3a8a2; --sulco:rgba(29,33,37,.16); --saida:cubic-bezier(.16,1,.3,1); }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body { background:var(--chapa); color:var(--tinta); font:400 16px/1.4 system-ui,sans-serif; display:flex; flex-direction:column; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  [hidden] { display:none !important; }
+  button { font:inherit; color:inherit; cursor:pointer; border:0; border-radius:10px; padding:10px 16px; background:var(--clara); min-height:44px; }
+  button.escuro { background:var(--tinta); color:var(--alta); }
+  button.verm { color:var(--verm); }
+  button.icone { width:44px; padding:0; display:grid; place-items:center; background:none; }
+  button:disabled { opacity:.45; }
+  :focus-visible { outline:2px solid var(--tinta); outline-offset:2px; }
+  .ic { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+  header { display:flex; align-items:center; gap:6px; padding:8px 12px 8px 16px; box-shadow:inset 0 -1px 0 var(--sulco); min-height:60px; }
+  .logo { height:22px; width:auto; }
+  .marca { padding-left:10px; margin-left:4px; font:600 12px/1 system-ui; letter-spacing:.2em; text-transform:uppercase; color:var(--tinta2); box-shadow:inset 1px 0 0 var(--sulco); }
+  header h1 { flex:1; margin:0; font-size:20px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .espaco { flex:1; }
+  /* uso da conta: uma linha compacta; toque para abrir as barras */
+  .uso { margin:6px 16px 0; border-radius:10px; background:var(--clara); box-shadow:0 0 0 1px rgba(29,33,37,.08); font-size:16px; }
+  .uso summary { list-style:none; display:flex; align-items:center; gap:8px; padding:0 12px; min-height:44px; cursor:pointer; color:var(--tinta2); }
+  .uso summary::-webkit-details-marker { display:none; }
+  .uso-titulo { font:600 12px/1 system-ui; letter-spacing:.12em; text-transform:uppercase; }
+  #uso-resumo { flex:1; text-align:right; color:var(--tinta); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chev { width:8px; height:8px; border-right:2px solid var(--tinta3); border-bottom:2px solid var(--tinta3); transform:rotate(45deg) translateY(-2px); transition:transform .25s var(--saida); flex:none; }
+  .uso[open] .chev { transform:rotate(-135deg) translateY(-2px); }
+  .uso-corpo { padding:0 12px 10px; }
+  .plano { margin:0 0 4px; font-weight:600; color:var(--tinta); }
+  .med { margin-top:6px; }
+  .med .topo { display:flex; justify-content:space-between; font-size:12px; color:var(--tinta2); }
+  .med .topo b { color:var(--tinta); font-variant-numeric:tabular-nums; }
+  .barra { height:6px; margin:3px 0 2px; border-radius:3px; background:var(--funda); overflow:hidden; }
+  .barra i { display:block; height:100%; width:100%; background:var(--tinta); transform:scaleX(var(--p,0)); transform-origin:left; transition:transform .4s var(--saida); }
+  .med[data-alto] .barra i { background:var(--verm); }
+  .uso[data-alto] #uso-resumo { color:var(--verm); font-weight:600; }
+  .med small { font-size:12px; color:var(--tinta3); }
+  /* lista e conversa */
+  main { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .led { width:12px; height:12px; border-radius:50%; background:var(--apagado); flex:none; }
+  .led[data-e=trabalhando] { background:var(--verde); animation:p 1.4s ease-in-out infinite; }
+  .led[data-e=pronto] { background:var(--verde); }
+  .led[data-e=precisa] { background:var(--ambar); box-shadow:0 0 0 3px rgba(255,180,0,.3); }
+  @keyframes p { 50% { opacity:.35; } }
+  @media (prefers-reduced-motion: reduce) { .led[data-e=trabalhando] { animation:none; box-shadow:0 0 0 2px var(--chapa),0 0 0 3.5px var(--verde); } .barra i { transition:none; } }
+  #lista { list-style:none; margin:0; padding:12px 16px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; }
+  #lista button { width:100%; display:flex; align-items:center; gap:12px; text-align:left; padding:16px; background:var(--alta); }
+  #lista .nome { flex:1; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #lista small { color:var(--tinta2); }
+  .vazio { padding:24px 16px; color:var(--tinta2); }
+  #conversa { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:8px 12px 12px; }
+  #tela { flex:1; min-height:0; margin:0; padding:12px; overflow:auto; background:var(--terminal); color:#15181b; border-radius:12px; box-shadow:inset 0 0 0 1px rgba(29,33,37,.1); font:var(--fonte,12px)/1.45 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-word; }
+  #tela.chat { display:flex; flex-direction:column; gap:10px; font:calc(var(--fonte,12px) + 3px)/1.45 system-ui,sans-serif; white-space:normal; }
+  .b-eu { align-self:flex-end; max-width:94%; background:var(--alta); border-radius:16px 16px 4px 16px; padding:8px 12px; white-space:pre-wrap; box-shadow:0 0 0 1px rgba(29,33,37,.1); }
+  .b-ia { align-self:stretch; white-space:pre-wrap; }
+  .b-passo { align-self:flex-start; font-size:12px; color:var(--tinta2); padding-left:6px; }
+  .b-passo::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--verde); margin-right:8px; }
+  .b-nota { align-self:center; font-size:12px; color:var(--tinta3); text-align:center; }
+  #faixa { background:var(--ambar); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  #faixa .bt { display:flex; gap:8px; flex-wrap:wrap; } #faixa .bt button { flex:1; min-width:40%; }
+  form { display:flex; gap:8px; align-items:flex-end; }
+  textarea { flex:1; min-height:44px; max-height:120px; resize:none; border:1px solid var(--sulco); border-radius:12px; padding:10px; font:inherit; background:var(--alta); }
+  #aviso { margin:8px 16px 0; font-size:16px; color:var(--tinta2); }
+  /* selo Climb */
+  .selo { display:flex; align-items:center; justify-content:space-between; padding:2px 8px 4px 16px; box-shadow:inset 0 1px 0 var(--sulco); --climb-selo-altura:24px; }
+  .ajuda { width:44px; height:44px; padding:0; border-radius:50%; background:none; display:grid; place-items:center; font:600 16px/1 system-ui; color:var(--tinta2); }
+  .ajuda::before { content:'?'; width:30px; height:30px; border-radius:50%; background:var(--clara); display:grid; place-items:center; font:600 16px/1 system-ui; color:var(--tinta2); box-shadow:0 0 0 1px rgba(29,33,37,.12), 0 1px 2px rgba(29,33,37,.18); }
+  .ajuda { font-size:0; }
+  .busca { padding:0 16px 8px; } .busca input { width:100%; min-height:44px; border:1px solid var(--sulco); border-radius:12px; padding:0 12px; font:inherit; background:var(--alta); }
+  .topico { box-shadow:inset 0 1px 0 var(--sulco); } .topico summary { list-style:none; display:flex; justify-content:space-between; gap:12px; min-height:48px; align-items:center; font-weight:600; cursor:pointer; } .topico summary::-webkit-details-marker { display:none; } .topico summary::after { content:'+'; font-weight:400; color:var(--tinta3); } .topico[open] summary::after { content:'−'; }
+  .topico p { margin:0 0 10px; color:var(--tinta2); } .topico mark { background:rgba(29,33,37,.16); color:inherit; border-radius:2px; }
+  #ajuda-corpo { max-height:60vh; overflow-y:auto; padding:0 16px 16px; }
+  /* entrada: a logo monta peca a peca e voa para o topo. So transform e opacity (compositor): fluida mesmo em celular simples */
+  #entrada { position:fixed; inset:0; z-index:50; display:grid; place-content:center; justify-items:center; gap:20px; animation:ent-seguranca .01s 6s forwards; }
+  .ent-fundo { position:absolute; inset:0; background:var(--chapa); transition:opacity .6s ease; will-change:opacity; }
+  #entrada.voando { pointer-events:none; } #entrada.voando .ent-fundo { opacity:0; }
+  #entrada.voando .ent-linha, #entrada.voando .ent-legenda { opacity:0; transition:opacity .3s; }
+  .entrando #marca-logo { opacity:0; }
+  #entrada-logo { position:relative; width:min(260px,70vw); aspect-ratio:161.3/44; will-change:transform; }
+  .lg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; will-change:transform,opacity; }
+  .lg-c { animation:lg-e .75s var(--saida) .1s backwards; } .lg-z1 { animation:lg-d .65s var(--saida) .4s backwards; } .lg-z2 { animation:lg-e .65s var(--saida) .5s backwards; }
+  .lg-a { animation:lg-s .7s var(--saida) .55s backwards; } .lg-p { animation:lg-e .7s var(--saida) .7s backwards; }
+  .ent-linha { position:relative; width:min(260px,70vw); height:1px; background:var(--sulco); box-shadow:0 1px 0 rgba(255,255,255,.6); transform-origin:left; animation:ent-linha .9s var(--saida) backwards; will-change:transform; }
+  .ent-legenda { position:relative; display:flex; align-items:center; gap:10px; font:600 12px/1 system-ui; letter-spacing:.3em; text-transform:uppercase; color:var(--tinta2); animation:ent-leg .6s var(--saida) 1s backwards; }
+  .ent-led { width:11px; height:11px; border-radius:50%; background:var(--verde); animation:ent-led 1s ease 1.1s backwards; }
+  @keyframes lg-e { from { opacity:0; transform:translateX(-22px); } } @keyframes lg-d { from { opacity:0; transform:translateX(26px); } } @keyframes lg-s { from { opacity:0; transform:translateY(16px); } }
+  @keyframes ent-linha { from { transform:scaleX(0); } } @keyframes ent-leg { from { opacity:0; transform:translateY(6px); } } @keyframes ent-led { 0%,40% { opacity:.25; } 100% { opacity:1; } }
+  @keyframes ent-seguranca { to { opacity:0; visibility:hidden; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+  /* configuracoes */
+  dialog { width:min(520px,100vw); max-width:100vw; margin:auto 0 0; border:0; border-radius:18px 18px 0 0; padding:0; background:var(--clara); color:var(--tinta); }
+  dialog::backdrop { background:rgba(29,33,37,.4); }
+  dialog header { padding:16px 16px; } dialog header h2 { margin:0; flex:1; font-size:20px; }
+  .corpo { padding:4px 16px 16px; display:flex; flex-direction:column; gap:6px; }
+  .linha { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; box-shadow:inset 0 1px 0 var(--sulco); }
+  .linha:first-child { box-shadow:none; }
+  .linha small { display:block; color:var(--tinta3); font-size:16px; }
+  input[type=checkbox] { width:26px; height:26px; accent-color:var(--tinta); }
+  .par { display:flex; gap:6px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-sino-off" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0M4 4l16 16"/></symbol>
+  <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+</defs></svg>
+
+<div id="entrada" aria-hidden="true"><div class="ent-fundo"></div><div id="entrada-logo"></div><div class="ent-linha"></div><div class="ent-legenda"><span class="ent-led"></span><span>Workspace</span></div></div>
+
+<header>
+  <button id="voltar" class="icone" hidden aria-label="Voltar"><svg class="ic"><use href="#i-voltar"/></svg></button>
+  <img id="marca-logo" class="logo" src="/logo.svg" alt="CZAP">
+  <span id="marca" class="marca">Workspace</span>
+  <h1 id="titulo" hidden></h1>
+  <span class="espaco"></span>
+  <button id="sino" class="icone" hidden aria-pressed="true" aria-label="Avisos desta conversa"><svg class="ic"><use href="#i-sino"/></svg></button>
+  <button id="nova" class="escuro">+ Nova</button>
+  <button id="cfg" class="icone" aria-label="Configurações"><svg class="ic"><use href="#i-ajustes"/></svg></button>
+</header>
+
+<details id="uso" class="uso" hidden aria-label="Uso da conta">
+  <summary><span class="uso-titulo">Uso</span><span id="uso-resumo"></span><span class="chev" aria-hidden="true"></span></summary>
+  <div class="uso-corpo">
+    <p id="plano" class="plano"></p>
+    <div class="med" id="m-sessao"><div class="topo"><span>Sessão (5 h)</span><b>—</b></div><div class="barra"><i></i></div><small></small></div>
+    <div class="med" id="m-semana"><div class="topo"><span>Semana</span><b>—</b></div><div class="barra"><i></i></div><small></small></div>
+  </div>
+</details>
+<p id="aviso" role="status" hidden></p>
+
+<main>
+  <ul id="lista"></ul>
+  <section id="conversa" hidden>
+    <div id="tela" role="log" aria-live="polite"></div>
+    <div id="faixa" hidden role="alert"><strong>O Claude precisa da sua resposta</strong><span id="pergunta"></span>
+      <div class="bt" id="simnao"><button id="sim" class="escuro">Sim, pode fazer</button><button id="nao">Não</button></div>
+      <div class="bt" id="opcoes" hidden></div></div>
+    <form id="form" autocomplete="off">
+      <button type="button" id="mic" class="icone" aria-label="Falar">🎤</button>
+      <textarea id="msg" rows="1" placeholder="Escreva ou fale…" aria-label="Mensagem"></textarea>
+      <button class="escuro" id="enviar">Enviar</button>
+    </form>
+    <button id="parar" class="verm">Parar</button>
+  </section>
+</main>
+
+<footer class="selo"><climb-selo projeto="czap-workspace" tema="escuro"></climb-selo><button id="btn-ajuda" class="ajuda" aria-label="Como usar">?</button></footer>
+
+<dialog id="dlg-cfg">
+  <header><h2>Configurações</h2><button id="cfg-fechar" class="icone" aria-label="Fechar">✕</button></header>
+  <div class="corpo">
+    <label class="linha"><span>Receber avisos neste celular<small>Quando uma tarefa termina ou o Claude precisa de você.</small></span><input id="cfg-avisos" type="checkbox"></label>
+    <div class="linha"><span>Tamanho da letra<small>Do texto da conversa.</small></span><span class="par"><button id="letra-menor" aria-label="Diminuir letra">A−</button><button id="letra-maior" aria-label="Aumentar letra">A+</button></span></div>
+    <div class="linha"><span>Conexão<small id="cfg-conexao">Conectando…</small></span></div>
+    <div class="linha"><span>Desconectar este celular<small>Apaga o código guardado aqui. Para voltar, escaneie o QR do workspace de novo.</small></span><button id="cfg-sair" class="verm">Desconectar</button></div>
+  </div>
+</dialog>
+<dialog id="dlg-ajuda">
+  <header><h2>Como usar</h2><button id="ajuda-fechar" class="icone" aria-label="Fechar">✕</button></header>
+  <div class="busca"><input id="ajuda-q" type="search" placeholder="Buscar" aria-label="Buscar no guia" autocomplete="off"></div>
+  <div id="ajuda-corpo"></div>
+</dialog>
+<script src="/climb-selo.js" defer></script>
+<script src="/app.js"></script>
+</body>
+</html>

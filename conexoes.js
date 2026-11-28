@@ -1,0 +1,64 @@
+// Gera o que o Claude precisa para usar WhatsApp e e-mail: configuracao dos servidores MCP,
+// permissoes e instrucoes com a lista de clientes. Sem Electron (testado em conexoes.test.js).
+// Nenhum segredo vai para arquivo: senha e token chegam por variavel de ambiente.
+const fs = require('fs');
+const path = require('path');
+
+const barras = (p) => String(p).replace(/\\/g, '/'); // barras normais valem no cmd, PowerShell e bash
+const LEITURA = ['mcp__czap-email__email_listar', 'mcp__czap-email__email_ler', 'mcp__czap-whatsapp__whatsapp_listar_chats', 'mcp__czap-whatsapp__whatsapp_listar_mensagens'];
+
+function textoClientes(clientes) {
+  if (!clientes.length) return 'Nenhum cliente cadastrado ainda.';
+  return clientes.map((c) => `- ${c.nome}${c.whatsapp ? `, WhatsApp ${c.whatsapp}` : ''}${c.email ? `, e-mail ${c.email}` : ''}${c.grupo ? `, grupo do WhatsApp "${c.grupo}"` : ''}`).join('\n');
+}
+
+function instrucoes(base, integ, emailOk, waOk) {
+  if (!emailOk && !waOk) return base;
+  return `${base}
+
+## Conexões (WhatsApp e e-mail)
+Você tem ferramentas para ler e enviar ${[waOk && 'WhatsApp', emailOk && 'e-mail'].filter(Boolean).join(' e ')} dos clientes cadastrados no workspace:
+
+${textoClientes(integ.clientes || [])}
+
+Regras:
+- Só leia e escreva para clientes cadastrados. Se o pedido citar alguém que não está na lista, diga que ele precisa ser cadastrado em Conexões.
+- Antes de enviar qualquer mensagem, mostre o texto final ao usuário e envie só depois de ele concordar.
+- Arquivos recebidos vão para a pasta "Anexos recebidos" dentro da pasta de trabalho. Nunca sobrescreva arquivo original.
+- Se uma ferramenta recusar o envio por segurança do número do WhatsApp ("Não enviei por segurança do número"), explique o motivo ao usuário em português simples e pare. Não tente contornar com outro texto, outro contato ou outro canal.
+`;
+}
+
+// Escreve os arquivos em `dados` e devolve os argumentos do claude + variaveis de ambiente.
+function preparar({ dados, exe, raiz, pastaMae, integ, instrucoesBase }) {
+  const e = integ.email, w = integ.whatsapp;
+  const emailOk = !!(e && e.usuario && e.senhaCripto);
+  const waOk = !!(w && w.ativo && w.token);
+  const anexos = path.join(pastaMae, 'Anexos recebidos');
+  const servidores = {};
+  const env = {};
+  fs.mkdirSync(dados, { recursive: true });
+
+  if (emailOk) {
+    const arq = path.join(dados, 'email-mcp.json');
+    fs.writeFileSync(arq, JSON.stringify({ usuario: e.usuario, imap: e.imap, smtp: e.smtp, leitura: e.leitura, envio: e.envio, clientes: integ.clientes || [], pastaAnexos: anexos, pastaTrabalho: pastaMae }));
+    servidores['czap-email'] = { command: barras(exe), args: [barras(path.join(raiz, 'mcp-email.js'))], env: { ELECTRON_RUN_AS_NODE: '1', CZAP_EMAIL_CONFIG: barras(arq), CZAP_EMAIL_SENHA: '${CZAP_EMAIL_SENHA}' } };
+  }
+  if (waOk) {
+    const arq = path.join(dados, 'wa-mcp.json');
+    fs.writeFileSync(arq, JSON.stringify({ db: path.join(dados, 'whatsapp', 'store', 'messages.db'), porta: w.porta, leitura: w.leitura, envio: w.envio, clientes: integ.clientes || [], pastaAnexos: anexos, pastaTrabalho: pastaMae, arquivoEnvios: path.join(dados, 'whatsapp', 'envios.json'), vinculadoEm: w.vinculadoEm || null }));
+    servidores['czap-whatsapp'] = { command: barras(exe), args: [barras(path.join(raiz, 'mcp-whatsapp.js'))], env: { ELECTRON_RUN_AS_NODE: '1', CZAP_WA_CONFIG: barras(arq), CZAP_WA_TOKEN: '${CZAP_WA_TOKEN}' } };
+  }
+  const mcp = path.join(dados, 'mcp.json');
+  fs.writeFileSync(mcp, JSON.stringify({ mcpServers: servidores }));
+  const arqInstr = path.join(dados, 'instrucoes-geradas.md');
+  fs.writeFileSync(arqInstr, instrucoes(instrucoesBase, integ, emailOk, waOk));
+  return {
+    instrucoes: arqInstr,
+    extras: Object.keys(servidores).length ? ['--mcp-config', mcp] : [],
+    permitir: LEITURA.filter((t) => (t.includes('email') ? emailOk : waOk)), // ler nao pergunta; baixar e enviar sempre perguntam
+    env, emailOk, waOk,
+  };
+}
+
+module.exports = { preparar, instrucoes, textoClientes };

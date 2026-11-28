@@ -19,7 +19,7 @@ The CZAP Workspace looks like the front panel of a protection relay. It has a li
 | `--chapa-clara` / `--chapa-alta` | #e6e8e3 / #f4f5f1 | raised controls, inputs |
 | `--chapa-funda` | #c4c8c2 | recessed wells |
 | `--tinta` / `--tinta-2` / `--tinta-3` | #1d2125 / #474e54 / #4f565c | ink, secondary ink, tertiary ink |
-| `--moldura` / `--display` | #2a2f34 / #111417 | display bezel and screen |
+| `--moldura` / `--display` | #2a2f34 / #111417 | former bezel / the screen |
 | `--ambar` | #ffb400 | needs-you only (CZAP brand orange) |
 | `--verde` / `--vermelho` | #2f9e57 / #b83a2b | working or ready / stop |
 | `--raio` | 8px | corner radius |
@@ -31,7 +31,15 @@ The CZAP Workspace looks like the front panel of a protection relay. It has a li
 - Barlow Semi Condensed 500/600 for engraved legends.
 - Cascadia Mono or Consolas for the terminal.
 
-The fonts are bundled locally under `renderer/fonts/` (OFL licence), so the app makes no network calls.
+The fonts are bundled locally under `renderer/fonts/` (OFL licence). The window itself makes no network calls; the optional phone site listens on 127.0.0.1 only, and the WhatsApp and e-mail connections are opt-in.
+
+## Entry animation
+
+On launch the panel "powers up" over the faceplate: an engraved line draws, the vector logo is revealed piece by piece (C and slash wipe left to right, the two orange Z bars slide in from opposite sides, the A rises, the P wipes in), a soft light glint sweeps across the letters, the WORKSPACE legend fades in and its LED goes amber, then green. Then the logo flies to its slot in the header (FLIP with the Web Animations API) while the faceplate fades. Click or any key skips it. With `prefers-reduced-motion` it shows a static frame and fades. Easing is exponential (`--saida`); nothing bounces.
+
+## Terminal
+
+The display has no heavy bezel. It is one rounded (14px) dark surface with a hairline edge and a thin readout strip on top (work folder on the left, model on the right, in engraved legend type). When Claude needs you, the edge glows amber, very softly, as an overlay above the terminal. The terminal text uses a muted palette (sage green, soft red, steel blue), a 2px bar cursor and 1.28 line height. A round "?" key in the bottom-right corner opens the searchable guide (`Ctrl+/`).
 
 ## Layout
 

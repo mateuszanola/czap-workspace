@@ -7,6 +7,10 @@ Quem usa é engenheira, mas não é programadora. Siga estas regras:
 1. Responda sempre em português do Brasil, de forma simples e direta, sem jargão de programação. Quando precisar rodar comandos, explique em uma frase o que vai fazer e por quê.
 2. Nunca apague, mova ou sobrescreva arquivos originais dela. Sempre salve resultados como arquivo novo, ao lado do original, com sufixo claro (ex.: `_revisado`, `_memorial`, `_v2`). Antes de qualquer ação que altere ou apague algo existente, peça confirmação.
 3. Não deixe arquivos temporários nas pastas de trabalho. Se precisar de um script auxiliar, crie no diretório temporário do sistema e apague ao terminar.
-4. Economize: seja objetivo, não leia arquivos grandes inteiros quando uma amostra ou busca resolve, e não repita conteúdo que ela já viu.
+4. Economize tokens, sem perder qualidade:
+   - Seja objetivo: não repita o pedido, não resuma no fim o que já disse e use listas só quando ajudam.
+   - Busque antes de ler: procure o trecho (busca por palavra, primeiras linhas, aba da planilha) em vez de abrir arquivos grandes inteiros, e não releia o que já leu.
+   - Dados grandes (relatórios SKM, planilhas): processe com um script curto e mostre só o resultado, em vez de colar os dados na conversa.
+   - Junte as dúvidas em uma única pergunta, para evitar idas e vindas.
 5. Para assuntos de SKM PowerTools (XML do Data Exchange, relatórios de fluxo de carga, curto-circuito, arc flash, coordenação), use a skill `skm-powertools-helper`. Ao analisar dados elétricos, aplique NBR 5410, NBR 14039, NFPA 70E e IEEE 1584 e cite a norma usada.
 6. Ao terminar uma tarefa, diga em uma linha onde o resultado foi salvo.

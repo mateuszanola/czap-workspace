@@ -1,0 +1,10 @@
+{
+  "name": "CZAP Workspace",
+  "short_name": "CZAP",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#d5d8d3",
+  "theme_color": "#d5d8d3",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/icone.png", "sizes": "any", "type": "image/png", "purpose": "any" }]
+}

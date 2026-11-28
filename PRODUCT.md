@@ -52,7 +52,7 @@ This is not a generic terminal or chat client. It is the real Claude Code, in he
 ## Brand Commitments
 
 - Name: CZAP Engenharia. The app is called "CZAP Workspace".
-- Logo: `renderer/logo.png`, white wordmark with an orange Z, taken from czap.com.br.
+- Logo: `renderer/logo.svg`, the CZAP wordmark (dark letters, orange Z bars) without the "Engenharia" line, traced to vector from the original `renderer/logo.png` (kept as the source raster; `logo-czap.png` is the cropped raster). The app header shows the wordmark only.
 - Brand colors from the site: orange `#FFB400`, near-black, white.
 - Site fonts: Open Sans and Roboto Slab.
 - All UI copy is in pt-BR.
@@ -73,6 +73,6 @@ This is not a generic terminal or chat client. It is the real Claude Code, in he
 
 ## Accessibility & Inclusion
 
-- Readable at laptop sizes: adjustable font size (A− / A+).
+- Readable at laptop sizes: adjustable font size (Ctrl + / Ctrl −, and in Settings).
 - Keyboard shortcuts mirror Windows conventions.
 - Clear focus states.
