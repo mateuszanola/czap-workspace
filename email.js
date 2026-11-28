@@ -27,11 +27,22 @@ async function comPasta(cfg, pasta, fn) {
   } finally { await c.logout().catch(() => {}); }
 }
 
-async function testar(cfg) {
-  const c = abrir(cfg);
-  await c.connect();
-  await c.logout();
-  await nodemailer.createTransport(transporteOpts(cfg)).verify();
+// Mensagem em portugues para o que o servidor respondeu (senha errada, servidor errado, sem internet...).
+function explicarErro(e) {
+  const t = `${e?.authenticationFailed ? 'AUTH ' : ''}${e?.responseText || ''} ${e?.response || ''} ${e?.code || ''} ${e?.message || ''}`;
+  if (/AUTH|authenticat|credential|invalid login|LOGIN failed|535|534|password/i.test(t)) return 'o e-mail ou a senha estão incorretos.';
+  if (/ENOTFOUND|EAI_AGAIN/i.test(t)) return 'não achei o servidor. Confira o nome em Servidores ou a internet.';
+  if (/ETIMEDOUT|ECONNREFUSED|ECONNRESET|timeout|EHOSTUNREACH/i.test(t)) return 'o servidor não respondeu. Confira a internet e a porta em Servidores.';
+  if (/certificate|TLS|SSL/i.test(t)) return 'o servidor usa uma segurança diferente (certificado/TLS). Confira o servidor e a porta.';
+  return String(e?.responseText || e?.response || e?.message || e);
+}
+const comPrazo = (p, ms = 25000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })), ms))]);
+// Confere a senha antes de guardar: { leitura, envio }, cada um null (ok) ou o motivo.
+async function diagnosticar(cfg) {
+  const r = { leitura: null, envio: null };
+  try { const c = abrir(cfg); await comPrazo(c.connect()); await c.logout().catch(() => {}); } catch (e) { r.leitura = explicarErro(e); }
+  try { await comPrazo(nodemailer.createTransport(transporteOpts(cfg)).verify()); } catch (e) { r.envio = explicarErro(e); }
+  return r;
 }
 
 // Quem manda ou recebe e cliente cadastrado? (regra de leitura)
@@ -112,4 +123,4 @@ async function enviar(cfg, { para, assunto, texto, anexos = [] }, transporte = n
   return { enviado: true, id: r.messageId };
 }
 
-module.exports = { LOCAWEB, testar, listar, ler, baixarAnexo, enviar };
+module.exports = { LOCAWEB, explicarErro, diagnosticar, listar, ler, baixarAnexo, enviar };

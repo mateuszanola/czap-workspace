@@ -949,15 +949,21 @@ async function carregarEmail() {
   $('#em-leitura').value = e.leitura; $('#em-envio').value = e.envio;
 }
 const dadosEmail = () => ({ usuario: $('#em-usuario').value, senha: $('#em-senha').value, imap: { host: $('#em-imap').value, port: $('#em-imap-porta').value }, smtp: { host: $('#em-smtp').value, port: $('#em-smtp-porta').value }, leitura: $('#em-leitura').value, envio: $('#em-envio').value });
-$('#em-salvar').addEventListener('click', async () => {
-  try { await api.email.salvar(dadosEmail()); $('#em-resultado').textContent = 'Salvo.'; carregarEmail(); } catch (e) { $('#em-resultado').textContent = limparErro(e); }
+$('#em-ver').addEventListener('change', (e) => { $('#em-senha').type = e.target.checked ? 'text' : 'password'; });
+$('#em-entrar').addEventListener('click', async () => {
+  $('#em-entrar').disabled = true; $('#em-resultado').textContent = 'Conferindo o e-mail e a senha…';
+  try { const r = await api.email.entrar(dadosEmail()); $('#em-resultado').textContent = r.texto; if (r.ok) { $('#em-ver').checked = false; $('#em-senha').type = 'password'; carregarEmail(); } }
+  catch (e) { $('#em-resultado').textContent = limparErro(e); }
+  $('#em-entrar').disabled = false;
 });
-$('#em-testar').addEventListener('click', async () => { $('#em-resultado').textContent = 'Testando…'; $('#em-resultado').textContent = await api.email.testar(); });
+// Leitura e envio salvam sozinhos quando o e-mail ja esta conectado
+const salvarOpcoesEmail = async () => { if (!$('#em-usuario').value) return; try { await api.email.salvar({ ...dadosEmail(), senha: '' }); $('#em-resultado').textContent = 'Opção salva.'; } catch (e) { $('#em-resultado').textContent = limparErro(e); } };
+$('#em-envio').addEventListener('change', salvarOpcoesEmail);
 $('#em-remover').addEventListener('click', async () => {
   if (!confirm('Remover o e-mail e a senha guardada?')) return;
   await api.email.remover(); carregarEmail(); $('#em-resultado').textContent = 'Removido.';
 });
-$('#em-leitura').addEventListener('change', (e) => { if (e.target.value === 'tudo' && !confirm('O Claude poderá ler toda a caixa de entrada. Continuar?')) e.target.value = 'clientes'; });
+$('#em-leitura').addEventListener('change', (e) => { if (e.target.value === 'tudo' && !confirm('O Claude poderá ler toda a caixa de entrada. Continuar?')) { e.target.value = 'clientes'; return; } salvarOpcoesEmail(); });
 
 
 async function atualizarCelular() {

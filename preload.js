@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld('czap', {
   clientes: { ler: () => ipcRenderer.invoke('clientes:ler'), salvar: (l) => ipcRenderer.invoke('clientes:salvar', l) },
   email: {
     ler: () => ipcRenderer.invoke('email:ler'), salvar: (d) => ipcRenderer.invoke('email:salvar', d),
-    remover: () => ipcRenderer.invoke('email:remover'), testar: () => ipcRenderer.invoke('email:testar'),
+    remover: () => ipcRenderer.invoke('email:remover'), entrar: (d) => ipcRenderer.invoke('email:entrar', d),
   },
   whatsapp: {
     info: () => ipcRenderer.invoke('wa:info'), ativar: (v) => ipcRenderer.invoke('wa:ativar', v),

@@ -86,7 +86,7 @@ public class ConexaoService extends Service {
     }
 
     private Notification fixa(String texto) {
-        return construtor(CANAL_FIXO).setSmallIcon(R.drawable.ic_stat).setContentTitle("CZAP Workspace")
+        return construtor(CANAL_FIXO).setSmallIcon(R.drawable.ic_stat).setContentTitle("CZAP A.I Workspace")
                 .setContentText(texto).setContentIntent(abrirApp()).setOngoing(true).build();
     }
 

@@ -1,4 +1,4 @@
-# Instalação do CZAP Workspace
+# Instalação do CZAP A.I Workspace
 
 No PC: um instalador `.exe`. No celular: um app (APK no Android; no iPhone, o app pela Tela de Início do Safari).
 
@@ -30,9 +30,9 @@ Abra o link do Android direto no celular. O do PC, no PC.
 
 ## 2. Instalar no PC
 
-1. Duplo clique no `CZAP Workspace Setup ... .exe`.
+1. Duplo clique no `CZAP A.I Workspace Setup ... .exe`.
 2. Se o Windows mostrar **"O Windows protegeu o computador"** (o app não tem certificado pago), clique em **Mais informações** e depois em **Executar assim mesmo**.
-3. A instalação é por usuário (sem senha de administrador), cria o atalho **CZAP Workspace** e abre o programa.
+3. A instalação é por usuário (sem senha de administrador), cria o atalho **CZAP A.I Workspace** e abre o programa.
 4. Na primeira abertura, escolha a **pasta de trabalho** (a pasta mãe dos projetos do cliente).
 5. Teste: **Nova conversa** e "olá". Se o Claude pedir login: **Configurações, IA e login, Entrar / trocar conta**.
 
@@ -42,7 +42,7 @@ Botões **Clientes** e **Conexões**, no topo.
 
 1. **Clientes:** nome, WhatsApp (com DDD), e-mail e, se quiser, o grupo (use o id `...@g.us`). **Salvar clientes**.
 2. **Conexões, WhatsApp:** marque **Conectar ao WhatsApp** e escaneie o código com o celular do cliente (WhatsApp, Aparelhos conectados). O envio vem **desligado**; ligue só depois de testar a leitura.
-3. **Conexões, E-mail:** endereço e senha. Os servidores da Locaweb já vêm preenchidos (confira no painel dela). **Testar conexão**. O envio também vem desligado.
+3. **Conexões, E-mail:** digite o endereço e a senha e clique em **Entrar**. O programa confere na hora e avisa se a senha está errada (marque *Mostrar a senha* para conferir o que digitou; se não lembra, troque a senha no painel da Locaweb). Os servidores da Locaweb já vêm preenchidos. O envio vem desligado.
 
 ## 4. Conectar o celular (Android e iPhone: o mesmo código)
 
@@ -62,7 +62,7 @@ Depois, escolha o seu celular:
 
 **Android**
 1. Baixe e instale o APK (item 1). O Android pede para permitir **instalar apps desconhecidos**: permita.
-2. Abra o app **CZAP Workspace**, permita as notificações, toque em **Escanear QR** e aponte para o QR do PC.
+2. Abra o app **CZAP A.I Workspace**, permita as notificações, toque em **Escanear QR** e aponte para o QR do PC.
 3. As conversas aparecem. O app avisa quando uma tarefa termina ou o Claude precisa de você.
 
 Em **Opções avançadas** (no mesmo lugar) há o modo pelo Wi-Fi sem Tailscale (só Android) e o botão para gerar um novo código e desconectar todos os celulares.
@@ -82,7 +82,7 @@ Em **Opções avançadas** (no mesmo lugar) há o modo pelo Wi-Fi sem Tailscale 
 
 ## 7. Atualizar e desinstalar
 
-- **PC:** rode o novo `Setup.exe` por cima. Configurações e conexões ficam guardadas (em `%APPDATA%\CZAP Workspace\dados`). Desinstalar: Configurações do Windows, Aplicativos.
+- **PC:** ao abrir o programa (e a cada 6 horas), ele procura sozinho uma versão nova. Se houver, aparece uma janela **"Há uma versão nova"**: clique em **Atualizar agora**, e ele baixa, instala e reabre sozinho. Configurações, conexões e conversas ficam. (A atualização automática existe a partir da versão 1.3.1; quem tem uma versão mais antiga instala a 1.3.1 uma vez, pelo `.exe` do item 1.) Desinstalar: Configurações do Windows, Aplicativos.
 - **Android:** instale o novo APK por cima, se vier assinado com a mesma chave (veja abaixo). Senão, desinstale o antigo antes.
 - Para tirar o acesso de um celular: **Conexões, Celular, Gerar novo código**.
 

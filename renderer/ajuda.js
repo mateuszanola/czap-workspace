@@ -96,9 +96,9 @@ window.AJUDA = [
     '- sempre mostra o texto e pede a sua confirmação antes de enviar.',
     'Quando o Claude não envia por um desses motivos, ele explica o porquê. Nesses casos, espere ou peça para o cliente escrever primeiro.'] },
   { secao: 'Clientes e conexões', titulo: 'Configurar o e-mail comercial (Locaweb)', texto: [
-    '- Conexões, E-mail comercial: informe o endereço e a senha.',
+    '- Conexões, E-mail comercial: digite o endereço e a senha e clique em Entrar. O programa confere na hora e diz se a senha está errada (marque Mostrar a senha para conferir o que digitou).',
+    '- Não lembra a senha? Troque-a no painel da Locaweb (E-mail) e digite a nova aqui.',
     '- Os servidores da Locaweb já vêm preenchidos (IMAP e SMTP). Confira no painel da Locaweb se a sua conta usa outros.',
-    '- Toque em Testar conexão antes de usar.',
     'A senha fica guardada criptografada pelo Windows. O envio vem desligado, só vai para clientes cadastrados e você confirma cada um. Anexos só saem da pasta de trabalho.'] },
   { secao: 'Celular', titulo: 'Usar o workspace pelo celular', texto: [
     'O celular vê as conversas, manda pedidos por texto ou voz, responde permissões e recebe aviso quando uma tarefa termina. Só funciona com o workspace aberto no computador.',
@@ -106,7 +106,7 @@ window.AJUDA = [
     '- No painel do Tailscale, ligue HTTPS Certificates (uma vez só, em DNS).',
     '- Conexões, Celular: ative, clique em Gerar código e aponte a câmera do celular para ele.',
     '- iPhone: no Safari, Compartilhar, Adicionar à Tela de Início, e abra sempre pelo ícone criado. Depois, em ⚙, ligue os avisos.',
-    '- Android: instale o app CZAP Workspace (APK), toque em Escanear QR e aponte para o mesmo código.',
+    '- Android: instale o app CZAP A.I Workspace (APK), toque em Escanear QR e aponte para o mesmo código.',
     '- Para desligar os avisos de uma conversa, use o sino ao lado do nome dela.',
     'Para tirar o acesso de um celular, use Gerar novo código: todos os aparelhos antigos são desconectados.'] },
   { secao: 'Privacidade e limpeza', titulo: 'O que é apagado ao fechar', texto: [
