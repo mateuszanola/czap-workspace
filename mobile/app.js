@@ -99,16 +99,23 @@ function desenhar() {
   $('#msg').disabled = $('#enviar').disabled = a.estado === 'precisa' || a.estado === 'encerrada';
 }
 
+let canal = null;
 function ouvir() {
-  const es = new EventSource('/api/eventos?t=' + encodeURIComponent(token));
+  canal?.close();
+  const es = canal = new EventSource('/api/eventos?t=' + encodeURIComponent(token));
   es.onmessage = (e) => { aviso(''); conectado = true; const d = JSON.parse(e.data); abas = d.abas; uso = d.uso; $('#cfg-conexao').textContent = 'Conectado ao workspace'; desenharUso(); desenhar(); };
   es.onerror = async () => {
     conectado = false; $('#cfg-conexao').textContent = 'Sem conexão';
     // 401 = codigo trocado ou errado: o navegador nao reconecta sozinho nesse caso
     const r = await fetch('/api/estado', { headers: { 'x-token': token } }).catch(() => null);
     aviso(r && r.status === 401 ? 'Sem acesso. Escaneie o QR do workspace de novo.' : 'Sem conexão com o workspace. Tentando de novo…');
+    if (es.readyState === 2 && r?.status !== 401) setTimeout(() => { if (canal === es) ouvir(); }, 2500); // o navegador desistiu: refaz a conexao
   };
 }
+// Ao voltar para o app (depois do microfone, de outro app ou de uma queda de rede), garante que a conexao esta de pe
+const religar = () => { if (token && (!canal || canal.readyState === 2 || !conectado)) ouvir(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') religar(); });
+addEventListener('online', religar);
 
 const cmd = (c) => api('/api/comando', c).catch((e) => aviso(e.message));
 $('#voltar').onclick = () => { aberta = null; desenhar(); };
@@ -127,19 +134,42 @@ $('#form').onsubmit = (e) => {
   $('#msg').value = '';
 };
 
-// ---- voz (reconhecimento do proprio Chrome; precisa de HTTPS, que o Tailscale traz) ----
+// ---- voz: no iPhone/Chrome usa o reconhecimento do navegador; no app Android, a tela de voz do Android ----
 const Voz = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!Voz) $('#mic').hidden = true;
-else $('#mic').onclick = () => {
-  const r = new Voz(); r.lang = 'pt-BR'; r.interimResults = false;
-  r.onresult = (e) => { const m = $('#msg'); m.value = (m.value + ' ' + e.results[0][0].transcript).trim(); };
-  r.onerror = () => aviso('Não consegui ouvir. Veja se o microfone está liberado.');
-  r.start();
+const ERROS_VOZ = {
+  'not-allowed': 'O microfone está bloqueado para este app. Libere em Ajustes (iPhone: Safari, Microfone; e Geral, Teclado, Ditado). Enquanto isso, use o microfone do teclado.',
+  'service-not-allowed': 'O ditado está desligado. No iPhone: Ajustes, Geral, Teclado, ligue Ditado. Enquanto isso, use o microfone do teclado.',
+  'no-speech': 'Não ouvi nada. Toque no microfone e fale de novo.',
+  'audio-capture': 'Não encontrei o microfone.',
+  network: 'Sem internet para reconhecer a voz.',
 };
+const vozEstado = (ouvindo, texto) => { $('#mic').classList.toggle('ouvindo', ouvindo); $('#voz').hidden = !texto; $('#voz').textContent = texto || ''; };
+const vozTexto = (t) => { const m = $('#msg'); m.value = (m.value + ' ' + t).trim(); m.focus(); };
+window.czapVoz = (texto, erro) => { // chamado pelo app Android
+  vozEstado(false);
+  if (texto) vozTexto(texto); else aviso(erro === 'sem-servico' ? 'Este celular não tem o ditado por voz instalado. Use o microfone do teclado.' : '');
+};
+let reconhecedor = null;
+function falar() {
+  if (nativo) { vozEstado(true, 'Ouvindo… fale o seu pedido.'); try { window.CZAP.falar(); } catch { vozEstado(false); aviso('Atualize o app para usar o microfone.'); } return; }
+  if (reconhecedor) { reconhecedor.stop(); return; } // segundo toque: para
+  const r = reconhecedor = new Voz(); r.lang = 'pt-BR'; r.interimResults = true; r.continuous = false;
+  const base = $('#msg').value;
+  let comecou = false;
+  const aviso4s = setTimeout(() => { if (!comecou) vozEstado(true, 'Se nada acontecer, use o microfone do teclado.'); }, 4000);
+  vozEstado(true, 'Abrindo o microfone…');
+  r.onstart = () => { comecou = true; vozEstado(true, 'Ouvindo… fale agora. Toque no microfone para parar.'); aviso(''); };
+  r.onresult = (e) => { $('#msg').value = (base + ' ' + [...e.results].map((x) => x[0].transcript).join(' ')).trim(); };
+  r.onerror = (e) => { if (e.error !== 'aborted') aviso(ERROS_VOZ[e.error] || `Não consegui ouvir (${e.error}). Use o microfone do teclado.`); };
+  r.onend = () => { clearTimeout(aviso4s); reconhecedor = null; vozEstado(false); };
+  try { r.start(); } catch { clearTimeout(aviso4s); reconhecedor = null; vozEstado(false); aviso('Não consegui abrir o microfone. Use o microfone do teclado.'); }
+}
+$('#mic').onclick = falar;
+if (!Voz && !window.CZAP) $('#mic').hidden = true; // navegador sem reconhecimento de voz
 
 // ---- avisos push ----
 const b64 = (s) => Uint8Array.from(atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-const nativo = !!window.CZAP; // dentro do app Android: avisos e desconectar sao do proprio app
+const nativo = !!window.CZAP; // dentro do app Android: avisos, voz e desconectar sao do proprio app
 const temPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 async function assinatura() { return temPush ? (await navigator.serviceWorker.ready).pushManager.getSubscription() : null; }
 async function ligarAvisos() {
@@ -158,7 +188,7 @@ async function desligarAvisos() {
 // ---- como usar (curto, com busca) ----
 const AJUDA = [
   ['Ver e abrir conversas', ['A tela inicial lista as conversas abertas no computador. Toque em uma para ver o que o Claude está fazendo.', 'O ponto verde é “pronto”, verde piscando é “trabalhando” e âmbar é “precisa de você”.']],
-  ['Mandar um pedido', ['Abra a conversa, escreva e toque em Enviar. Ou toque no microfone e fale.', '+ Nova abre uma conversa nova no computador.']],
+  ['Mandar um pedido', ['Abra a conversa, escreva e toque em Enviar. Ou toque no microfone e fale: o botão fica vermelho enquanto ouve. Se o microfone não funcionar, use o microfone do próprio teclado (ditado).', '+ Nova abre uma conversa nova no computador.']],
   ['Responder permissões', ['Quando o Claude quer criar ou alterar algo, aparece um quadro âmbar. Leia e toque em Sim, pode fazer ou Não.']],
   ['Avisos no celular', ['O sino, dentro da conversa, liga ou desliga os avisos só dela. Em Configurações você liga ou desliga todos os avisos deste celular.']],
   ['Uso da conta', ['A linha “Uso” mostra o plano e quanto da sessão (5 horas) e da semana já foi usado. Toque nela para ver as barras e a hora em que reiniciam.']],

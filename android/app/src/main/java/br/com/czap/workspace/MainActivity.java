@@ -2,11 +2,13 @@ package br.com.czap.workspace;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,6 +22,9 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import org.json.JSONObject;
+import java.util.ArrayList;
 
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
@@ -176,6 +181,15 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
+        if (req == REQ_VOZ) { // ditado: o texto volta para a pagina (window.czapVoz)
+            String texto = "";
+            if (res == RESULT_OK && data != null) {
+                ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (r != null && !r.isEmpty()) texto = r.get(0);
+            }
+            web.evaluateJavascript("window.czapVoz && window.czapVoz(" + JSONObject.quote(texto) + ")", null);
+            return;
+        }
         IntentResult r = IntentIntegrator.parseActivityResult(req, res, data);
         if (r != null && r.getContents() != null) {
             if (cfg.lerQr(r.getContents())) conectar();
@@ -208,7 +222,25 @@ public class MainActivity extends Activity {
     }
 
     /** O que o app web (dentro do WebView) pode pedir ao Android. So paginas do proprio computador carregam aqui. */
+    private static final int REQ_VOZ = 7411;
+
     private final class Ponte {
+        /** Ditado pela tela de voz do Android (o WebView nao tem reconhecimento de voz proprio). */
+        @JavascriptInterface
+        public void falar() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
+                i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Fale o seu pedido");
+                try {
+                    startActivityForResult(i, REQ_VOZ);
+                } catch (ActivityNotFoundException e) {
+                    web.evaluateJavascript("window.czapVoz && window.czapVoz('', 'sem-servico')", null);
+                }
+            });
+        }
+
         @JavascriptInterface
         public boolean avisos() { return cfg.avisos(); }
 
@@ -231,6 +263,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String versao() { return "1.3.6"; }
+        public String versao() { return "1.3.7"; }
     }
 }
