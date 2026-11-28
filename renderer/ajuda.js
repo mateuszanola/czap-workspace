@@ -31,6 +31,8 @@ window.AJUDA = [
     '- Automático: o Claude decide sozinho e só pergunta quando algo é arriscado.',
     '- Só planejar: ele estuda e monta um plano, sem alterar nada. Quando o plano estiver pronto, ele pergunta se pode executar.',
     'Enviar WhatsApp ou e-mail continua dependendo da sua confirmação nos modos que perguntam. Em Automático, confira com cuidado os pedidos de envio.'] },
+  { secao: 'Primeiros passos', titulo: 'Renomear uma conversa', texto: [
+    'Clique no nome da conversa (no alto) ou no lápis ao lado, digite o novo nome e aperte Enter. Também dá para clicar duas vezes na conversa, na lista da esquerda.'] },
   { secao: 'Primeiros passos', titulo: 'Suas conversas ficam salvas', texto: [
     'Ao fechar e abrir o programa, as conversas que estavam abertas voltam com o que já foi dito, e você continua de onde parou. Cada conversa só “acorda” o Claude quando você clica nela (isso poupa memória).',
     'Para não guardar nada, ligue em Configurações: Apagar o histórico de conversas ao fechar o programa.'] },
@@ -107,6 +109,7 @@ window.AJUDA = [
     '- Conexões, Celular: ative, clique em Gerar código e aponte a câmera do celular para ele.',
     '- iPhone: no Safari, Compartilhar, Adicionar à Tela de Início, e abra sempre pelo ícone criado. Depois, em ⚙, ligue os avisos.',
     '- Android: instale o app CZAP A.I Workspace (APK), toque em Escanear QR e aponte para o mesmo código.',
+    '- Se o app do celular perder a conexão: nele, toque em Conectar de novo e escaneie o QR de Conexões, Celular. (Escanear com a câmera do celular abre o Safari, não o app.) Também dá para tocar em Copiar link do código e colar no app.',
     '- Para desligar os avisos de uma conversa, use o sino ao lado do nome dela.',
     'Para tirar o acesso de um celular, use Gerar novo código: todos os aparelhos antigos são desconectados.'] },
   { secao: 'Privacidade e limpeza', titulo: 'O que é apagado ao fechar', texto: [
