@@ -146,6 +146,15 @@
     destino.replaceChildren(...nos);
   }
 
+  // Marca da CZAP (o C e as duas barras do Z da logo). A do ultimo trecho da conversa se mexe conforme o que o Claude esta fazendo.
+  const MARCA = ['M16.67 0.16C16.67 0.42 16.68 0.42 14.38 1.26C13.49 1.57 11.61 2.53 10.84 3.05C10.65 3.18 10.33 3.38 10.13 3.5C9.94 3.62 9.62 3.84 9.41 4.01C9.21 4.17 8.93 4.37 8.79 4.46C7.73 5.12 5.29 7.69 4.33 9.17C4.19 9.37 4 9.66 3.89 9.81C3.19 10.82 1.83 13.52 1.83 13.9C1.83 13.95 1.67 14.4 1.47 14.89C1.18 15.58 1.07 16.02 0.96 16.78C0.73 18.4 0.46 19.27 0.18 19.32C-0.09 19.36 -0.11 24.7 0.17 24.77C0.42 24.84 0.58 25.3 0.89 26.87C1.06 27.73 1.28 28.57 1.46 29C1.61 29.39 1.82 29.95 1.92 30.24C2.2 31.11 3.36 33.38 3.99 34.32C4.07 34.42 4.26 34.71 4.42 34.95C5.58 36.71 8.78 39.87 10.03 40.51C10.13 40.56 10.3 40.69 10.42 40.79C10.53 40.9 10.85 41.11 11.13 41.25C11.4 41.4 11.83 41.63 12.08 41.77C12.88 42.21 13.63 42.57 13.93 42.65C14.08 42.7 14.53 42.87 14.92 43.04C16.57 43.76 18.48 44 22.42 44C26.73 44 29.53 43.67 30.54 43.03C30.63 42.98 30.8 42.91 30.92 42.87C31.2 42.79 31.99 42.44 32.25 42.29C32.37 42.22 32.85 41.97 33.33 41.73C34.28 41.26 34.92 40.87 35.98 40.07C36.37 39.77 36.76 39.49 36.86 39.42C36.96 39.36 37.19 39.17 37.38 39C37.56 38.83 37.88 38.58 38.08 38.42C38.52 38.12 39.02 37.73 39.67 37.21C39.92 37 40.38 36.63 40.68 36.4C40.98 36.16 41.5 35.73 41.83 35.46C42.16 35.18 42.61 34.83 42.82 34.68C43.03 34.52 43.34 34.28 43.5 34.12C43.66 33.98 43.91 33.77 44.06 33.69C44.2 33.6 44.8 33.12 45.38 32.62C45.96 32.12 46.63 31.57 46.88 31.42C47.12 31.26 47.49 30.96 47.72 30.76C48.73 29.86 49.07 29.54 49.46 29.18C49.69 28.96 50.16 28.53 50.5 28.21C50.84 27.9 51.28 27.51 51.46 27.33C51.81 27.01 53.29 25.73 54.38 24.83C54.73 24.53 55.67 23.71 56.44 23C57.23 22.29 58.13 21.48 58.45 21.18C58.78 20.89 59.27 20.45 59.54 20.21C60.43 19.42 61.7 18.31 62.38 17.75C62.97 17.26 64.28 16.09 65.52 14.98C65.78 14.73 66.26 14.3 66.59 14C66.93 13.7 67.33 13.33 67.49 13.16C67.66 12.99 67.96 12.74 68.17 12.6C68.38 12.46 68.73 12.15 68.96 11.92C69.19 11.68 69.66 11.27 70 11C70.34 10.73 70.93 10.25 71.29 9.93C71.66 9.59 72.18 9.13 72.46 8.88C73.96 7.54 75.24 6.37 75.46 6.13C75.6 5.98 75.88 5.74 76.08 5.6C76.29 5.46 76.68 5.12 76.96 4.83C77.23 4.55 77.68 4.17 77.94 3.98C78.21 3.81 78.73 3.37 79.12 3.02C79.5 2.67 80.13 2.11 80.51 1.79C81.66 0.83 82 0.47 82 0.22C82 0 82 0 76.17 0C70.33 0 70.33 0 70.33 0.24C70.33 0.43 70.25 0.56 69.99 0.77C69.8 0.92 69.35 1.3 68.98 1.63C68.63 1.94 68.21 2.29 68.07 2.4C67.92 2.5 67.59 2.78 67.33 3.03C67.08 3.26 66.66 3.63 66.42 3.83C66.18 4.04 65.74 4.42 65.46 4.67C65.18 4.92 64.46 5.53 63.88 6.04C63.28 6.54 62.5 7.24 62.13 7.59C61.76 7.94 61.33 8.31 61.17 8.42C61.01 8.53 60.67 8.8 60.41 9.03C60.15 9.27 59.67 9.68 59.33 9.96C59 10.23 58.63 10.56 58.51 10.68C58.39 10.79 58.02 11.12 57.68 11.39C57 11.98 56.54 12.37 55.1 13.67C54.54 14.17 54.04 14.58 53.98 14.58C53.93 14.58 53.52 14.95 53.05 15.4C52.58 15.85 52.08 16.32 51.92 16.43C51.76 16.53 51.48 16.78 51.29 16.96C50.91 17.33 49.58 18.48 48.96 18.98C48.73 19.16 48.23 19.6 47.85 19.95C47.48 20.3 47.13 20.58 47.09 20.58C47.05 20.58 46.55 21 45.98 21.51C43.95 23.33 42.5 24.61 41.75 25.23C40.1 26.63 39.79 26.89 39.6 27.08C39.49 27.2 39.2 27.43 38.96 27.58C38.72 27.74 37.94 28.38 37.23 28.98C35.69 30.33 34.23 31.58 33.63 32.08C33.38 32.29 32.94 32.66 32.65 32.9C30.53 34.69 27.46 36.22 25.42 36.5C25.08 36.54 24.49 36.63 24.12 36.68C23.75 36.73 23.3 36.75 23.12 36.72C22.94 36.69 22.23 36.63 21.54 36.59C20.78 36.55 20 36.45 19.54 36.34C18.72 36.13 16.59 35.45 16.46 35.33C16.38 35.28 15.93 35 15 34.48C14.84 34.39 14.63 34.25 14.54 34.18C14.45 34.09 14.21 33.91 14 33.78C13.48 33.42 11.53 31.48 11.03 30.83C10.16 29.68 9.22 27.88 8.93 26.81C8.83 26.45 8.66 25.94 8.54 25.68C8.13 24.67 8.04 24.11 8.04 22.04C8.05 19.93 8.08 19.69 8.58 18.17C8.76 17.64 8.98 16.95 9.08 16.63C9.68 14.69 12.13 11.48 13.92 10.25C14.08 10.14 14.34 9.93 14.51 9.78C14.68 9.64 14.9 9.49 15.01 9.46C15.12 9.42 15.54 9.21 15.95 8.98C16.36 8.76 17.05 8.45 17.49 8.3C17.94 8.15 18.38 7.98 18.48 7.93C18.66 7.83 19.1 7.73 20.13 7.53C20.68 7.42 21.92 7.38 27.54 7.34C33.63 7.3 34.32 7.28 34.54 7.15C34.91 6.95 35.31 6.51 35.46 6.13C35.53 5.94 35.67 5.64 35.75 5.46C35.84 5.28 36.07 4.77 36.26 4.33C36.44 3.9 36.63 3.5 36.67 3.45C36.72 3.4 36.88 3.03 37.04 2.63C37.21 2.22 37.47 1.66 37.63 1.37C37.81 1.06 37.94 0.68 37.98 0.43L38.02 0L27.34 0C16.96 0 16.67 0.01 16.67 0.16Z','M43.57 0.36C43.54 0.56 43.29 1.24 43.01 1.88C42.73 2.52 42.38 3.28 42.25 3.58C42.12 3.88 41.92 4.34 41.8 4.61C41.68 4.87 41.58 5.12 41.58 5.15C41.58 5.18 41.51 5.34 41.42 5.51C41.13 6.05 41.05 6.44 41.17 6.78C41.36 7.37 40.66 7.33 50.49 7.33L59.36 7.33L59.87 7.05C60.46 6.72 61.07 6.24 62.17 5.27C62.98 4.56 63.7 3.94 64.7 3.11C65.01 2.84 65.53 2.38 65.87 2.09C66.19 1.8 66.7 1.37 66.99 1.13C67.5 0.74 67.82 0.26 67.71 0.08C67.67 0.03 63.19 -0 55.63 -0L43.61 -0L43.57 0.36Z','M56.5 36.17C42.81 36.22 43.91 36.16 43.12 36.8C42.77 37.08 41.21 38.46 39.54 39.97C39.02 40.43 38.57 40.82 37.42 41.78C36.31 42.71 35.98 43.32 36.45 43.62C36.66 43.76 66.02 43.83 66.39 43.69C66.88 43.52 67.74 42.14 68.12 40.95C68.15 40.85 68.34 40.46 68.55 40.08C68.76 39.69 68.98 39.23 69.05 39.05C69.12 38.88 69.3 38.55 69.46 38.33C70.3 37.19 70.12 36.04 69.11 36.1C68.93 36.12 63.26 36.14 56.5 36.17Z'];
+  const avatar = () => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', 'avatar marca entra'); setTimeout(() => s.classList.remove('entra'), 900); // a animacao de entrada roda so uma vez
+     s.setAttribute('viewBox', '0 0 82.1 44'); s.setAttribute('aria-hidden', 'true');
+    ['c', 'z1', 'z2'].forEach((k, i) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('class', k); p.setAttribute('d', MARCA[i]); s.append(p); });
+    return s;
+  };
   function criarConversa(pai, opcoes = {}) {
     const raizEl = el('div', 'chat'), lista = el('div', 'chat-lista');
     lista.setAttribute('role', 'log'); lista.setAttribute('aria-label', 'Conversa'); // leitores de tela anunciam a conversa
@@ -156,10 +165,16 @@
     const linhasTxt = [];
     const aparar = () => { if (linhasTxt.length > 300) linhasTxt.splice(0, linhasTxt.length - 300); }; // so o fim vai para o celular
     const rolagem = () => { if (!rolar) rolar = requestAnimationFrame(() => { rolar = 0; const f = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 140; if (f || lista.dataset.forcar) { lista.scrollTop = lista.scrollHeight; delete lista.dataset.forcar; } }); };
-    const quandoVazia = () => { const v = el('div', 'chat-vazio'); v.innerHTML = '<svg class="avatar" aria-hidden="true"><use href="#i-claude"/></svg>'; v.append(el('h2', '', 'Olá! Como posso ajudar?'), el('p', '', 'Escreva abaixo o que você precisa ou use um dos atalhos.')); lista.append(v); return v; };
+    const quandoVazia = () => { const v = el('div', 'chat-vazio'); v.append(avatar()); v.append(el('h2', '', 'Olá! Como posso ajudar?'), el('p', '', 'Escreva abaixo o que você precisa ou use um dos atalhos.')); lista.append(v); return v; };
     let vazio = quandoVazia();
     const tirarVazio = () => { vazio?.remove(); vazio = null; };
-    const avatar = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'avatar'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<use href="#i-claude"/>'; return s; };
+    // estado da marca: pensando | trabalhando (usa uma ferramenta) | escrevendo | precisa (espera voce) | pronto
+    let estadoMarca = 'pronto';
+    const animarMarca = (estado) => {
+      if (estado) { estadoMarca = estado; raizEl.dataset.estado = estado; }
+      lista.querySelectorAll('.avatar.ativo').forEach((a) => a.classList.remove('ativo'));
+      (digitando?.querySelector('.avatar') || [...lista.querySelectorAll('.msg.claude > .avatar')].at(-1))?.classList.add('ativo');
+    };
 
     function msgClaude(id) {
       if (msgs.has(id)) return msgs.get(id);
@@ -189,7 +204,7 @@
         const l = el('div', 'msg usuario'), b = el('div', 'msg-bolha'); b.textContent = texto; l.append(b); lista.append(l);
         linhasTxt.push(`Você: ${texto}`); aparar();
         lista.dataset.forcar = '1'; rolagem();
-        mostrarDigitando();
+        mostrarDigitando(); animarMarca('pensando');
       },
       // Mensagens de uma conversa anterior (so texto): [{ p: 'u' | 'c', t }]
       historico(itens) {
@@ -203,11 +218,11 @@
         nota('Conversa anterior. Continue de onde parou.');
       },
       evento(ev) {
-        if (ev.t === 'trabalhando' || ev.t === 'pensando') mostrarDigitando();
-        else if (ev.t === 'texto') { const m = msgClaude(ev.msg); m.texto += ev.delta; m.corpo.dataset.parcial = '1'; if (!m.raf) m.raf = requestAnimationFrame(() => { m.raf = 0; renderizar(m.corpo, m.texto); rolagem(); }); }
+        if (ev.t === 'trabalhando' || ev.t === 'pensando') { if (estadoMarca !== 'trabalhando') animarMarca('pensando'); mostrarDigitando(); animarMarca(); }
+        else if (ev.t === 'texto') { if (estadoMarca !== 'escrevendo') animarMarca('escrevendo'); const m = msgClaude(ev.msg); animarMarca(); m.texto += ev.delta; m.corpo.dataset.parcial = '1'; if (!m.raf) m.raf = requestAnimationFrame(() => { m.raf = 0; renderizar(m.corpo, m.texto); rolagem(); }); }
         else if (ev.t === 'texto-fim') { const m = msgClaude(ev.msg); m.texto = ev.texto; if (m.raf) cancelAnimationFrame(m.raf); m.raf = 0; renderizar(m.corpo, m.texto); delete m.corpo.dataset.parcial; m.final = true; rolagem(); }
         else if (ev.t === 'ferramenta') {
-          tirarVazio(); tirarDigitando();
+          tirarVazio(); tirarDigitando(); animarMarca('trabalhando');
           const d = el('details', 'passo'), s = el('summary');
           s.append(el('span', 'passo-icone'), el('span', 'passo-rotulo', rotuloFerramenta(ev.nome, ev.entrada)));
           d.append(s);
@@ -226,11 +241,11 @@
             d.after(b);
           }
           if (ev.texto) { d.classList.remove('sem-detalhe'); d.append(el('pre', 'passo-resultado', ev.texto)); }
-          mostrarDigitando();
-        } else if (ev.t === 'permissao') { const d = passos.get(ev.id); if (d) d.dataset.estado = 'espera'; tirarDigitando(); }
+          mostrarDigitando(); animarMarca('pensando');
+        } else if (ev.t === 'permissao') { const d = passos.get(ev.id); if (d) d.dataset.estado = 'espera'; tirarDigitando(); animarMarca('precisa'); }
         else if (ev.t === 'compactado') nota(`Conversa resumida: de ${Math.round((ev.antes || 0) / 1000)} mil para ${Math.round((ev.depois || 0) / 1000)} mil tokens.`);
         else if (ev.t === 'fim') {
-          tirarDigitando();
+          tirarDigitando(); animarMarca('pronto');
           for (const m of msgs.values()) if (!m.final && m.texto) { renderizar(m.corpo, m.texto); m.final = true; }
           for (const d of passos.values()) if (d.dataset.estado === 'andamento') d.dataset.estado = 'ok';
           if (ev.erro) nota(ev.subtipo === 'error_during_execution' ? 'Interrompido.' : `Algo deu errado${ev.texto ? `: ${ev.texto}` : '.'}`, 'erro');
@@ -272,5 +287,6 @@
     };
   }
   raiz.criarConversa = criarConversa;
+  raiz.criarMarca = avatar;
   Object.assign(raiz, api);
 })(this);
