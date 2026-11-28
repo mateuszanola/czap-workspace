@@ -141,7 +141,10 @@ public class ConexaoService extends Service {
 
     private void tratar(String json) {
         try {
-            JSONArray abas = new JSONObject(json).getJSONArray("abas");
+            JSONObject raiz = new JSONObject(json);
+            JSONObject av = raiz.optJSONObject("aviso"); // aviso pedido pelo Claude ("me avise quando...")
+            if (av != null) { avisar("claude", av.optString("titulo", "CZAP A.I Workspace"), av.optString("corpo", "")); return; }
+            JSONArray abas = raiz.getJSONArray("abas");
             Set<String> vistos = new HashSet<>();
             for (int i = 0; i < abas.length(); i++) {
                 JSONObject a = abas.getJSONObject(i);

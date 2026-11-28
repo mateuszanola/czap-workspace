@@ -12,9 +12,15 @@ function textoClientes(clientes) {
   return clientes.map((c) => `- ${c.nome}${c.whatsapp ? `, WhatsApp ${c.whatsapp}` : ''}${c.email ? `, e-mail ${c.email}` : ''}${c.grupo ? `, grupo do WhatsApp "${c.grupo}"` : ''}`).join('\n');
 }
 
-function instrucoes(base, integ, emailOk, waOk) {
-  if (!emailOk && !waOk) return base;
-  return `${base}
+const TEXTO_AVISO = `
+## Avisar o celular
+Se o usuário pedir "me avise quando terminar" (ou algo parecido), use a ferramenta avisar_celular, que manda uma notificação para o celular dele. Não use outra ferramenta de notificação e não diga que precisa de "Remote Control": avisar_celular é a que funciona aqui.
+`;
+
+function instrucoes(base, integ, emailOk, waOk, celOk) {
+  const aviso = celOk ? TEXTO_AVISO : '';
+  if (!emailOk && !waOk) return base + aviso;
+  return `${base}${aviso}
 
 ## Conexões (WhatsApp e e-mail)
 Você tem ferramentas para ler e enviar ${[waOk && 'WhatsApp', emailOk && 'e-mail'].filter(Boolean).join(' e ')} dos clientes cadastrados no workspace:
@@ -31,7 +37,7 @@ Regras:
 
 // Escreve os arquivos em `dados` e devolve os argumentos do claude + variaveis de ambiente.
 function preparar({ dados, exe, raiz, pastaMae, integ, instrucoesBase }) {
-  const e = integ.email, w = integ.whatsapp;
+  const e = integ.email, w = integ.whatsapp, celOk = !!(integ.celular && integ.celular.ativo && integ.celular.token);
   const emailOk = !!(e && e.usuario && e.senhaCripto);
   const waOk = !!(w && w.ativo && w.token);
   const anexos = path.join(pastaMae, 'Anexos recebidos');
@@ -49,15 +55,20 @@ function preparar({ dados, exe, raiz, pastaMae, integ, instrucoesBase }) {
     fs.writeFileSync(arq, JSON.stringify({ db: path.join(dados, 'whatsapp', 'store', 'messages.db'), porta: w.porta, leitura: w.leitura, envio: w.envio, clientes: integ.clientes || [], pastaAnexos: anexos, pastaTrabalho: pastaMae, arquivoEnvios: path.join(dados, 'whatsapp', 'envios.json'), vinculadoEm: w.vinculadoEm || null }));
     servidores['czap-whatsapp'] = { command: barras(exe), args: [barras(path.join(raiz, 'mcp-whatsapp.js'))], env: { ELECTRON_RUN_AS_NODE: '1', CZAP_WA_CONFIG: barras(arq), CZAP_WA_TOKEN: '${CZAP_WA_TOKEN}' } };
   }
+  if (celOk) {
+    const arq = path.join(dados, 'cel-mcp.json');
+    fs.writeFileSync(arq, JSON.stringify({ porta: integ.celular.porta }));
+    servidores['czap-avisos'] = { command: barras(exe), args: [barras(path.join(raiz, 'mcp-avisos.js'))], env: { ELECTRON_RUN_AS_NODE: '1', CZAP_CEL_CONFIG: barras(arq), CZAP_CEL_TOKEN: '${CZAP_CEL_TOKEN}' } };
+  }
   const mcp = path.join(dados, 'mcp.json');
   fs.writeFileSync(mcp, JSON.stringify({ mcpServers: servidores }));
   const arqInstr = path.join(dados, 'instrucoes-geradas.md');
-  fs.writeFileSync(arqInstr, instrucoes(instrucoesBase, integ, emailOk, waOk));
+  fs.writeFileSync(arqInstr, instrucoes(instrucoesBase, integ, emailOk, waOk, celOk));
   return {
     instrucoes: arqInstr,
     extras: Object.keys(servidores).length ? ['--mcp-config', mcp] : [],
-    permitir: LEITURA.filter((t) => (t.includes('email') ? emailOk : waOk)), // ler nao pergunta; baixar e enviar sempre perguntam
-    env, emailOk, waOk,
+    permitir: [...LEITURA.filter((t) => (t.includes('email') ? emailOk : waOk)), ...(celOk ? ['mcp__czap-avisos__avisar_celular'] : [])], // ler e avisar o proprio celular nao perguntam; baixar e enviar sempre perguntam
+    env, emailOk, waOk, celOk,
   };
 }
 

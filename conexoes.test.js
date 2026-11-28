@@ -34,3 +34,17 @@ assert.deepStrictEqual(Object.keys(JSON.parse(fs.readFileSync(r.extras[1], 'utf8
 assert.ok(r.permitir.every((p) => p.includes('whatsapp')));
 fs.rmSync(raiz, { recursive: true, force: true });
 console.log('conexoes.test.js: tudo certo');
+
+// celular ativo: o Claude ganha a ferramenta avisar_celular (e nao precisa do "Remote Control" do Claude Code)
+{
+  const dados2 = fs.mkdtempSync(path.join(os.tmpdir(), 'czap-cel-'));
+  const r = preparar({ dados: dados2, exe: 'C:\\App\\app.exe', raiz: 'C:\\App\\resources\\app.asar', pastaMae: raiz, integ: { clientes: [], celular: { ativo: true, porta: 8787, token: 'tok-celular-1234567890' } }, instrucoesBase: 'BASE' });
+  const mcp2 = JSON.parse(fs.readFileSync(r.extras[1], 'utf8')).mcpServers;
+  assert.deepStrictEqual(Object.keys(mcp2), ['czap-avisos']);
+  assert.strictEqual(mcp2['czap-avisos'].env.CZAP_CEL_TOKEN, '${CZAP_CEL_TOKEN}', 'o codigo vai por variavel, nunca em arquivo');
+  assert.ok(!fs.readFileSync(path.join(dados2, 'cel-mcp.json'), 'utf8').includes('tok-celular'), 'sem codigo no arquivo');
+  assert.deepStrictEqual(r.permitir, ['mcp__czap-avisos__avisar_celular']);
+  assert.match(fs.readFileSync(r.instrucoes, 'utf8'), /avisar_celular/);
+  assert.ok(!preparar({ dados: dados2, exe: 'x', raiz: 'y', pastaMae: raiz, integ: { clientes: [] }, instrucoesBase: 'BASE' }).permitir.length, 'sem celular, sem a ferramenta');
+  console.log('conexoes: avisar_celular ok');
+}
