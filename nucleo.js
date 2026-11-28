@@ -11,7 +11,8 @@ const TEMP_CLAUDE = [
   'todos', 'statsig', 'telemetry', 'tmp', 'file-history',
 ];
 
-const MANTER_APP = /^(config\.json|dados|Singleton.*|lockfile)$/;
+// "Local State" guarda a chave que protege a senha do e-mail (safeStorage): apagar isso deixa a senha guardada ilegivel na proxima abertura.
+const MANTER_APP = /^(config\.json|dados|Local State|Singleton.*|lockfile)$/;
 
 function listar(dir) {
   try { return fs.readdirSync(dir); } catch { return []; }

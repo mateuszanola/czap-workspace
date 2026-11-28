@@ -965,7 +965,8 @@ $('#wa-desvincular').addEventListener('click', async () => {
 // ---- E-mail ----
 async function carregarEmail() {
   const e = await api.email.ler();
-  $('#em-usuario').value = e.usuario; $('#em-senha').value = ''; $('#em-senha').placeholder = e.senhaDefinida ? '(guardada; deixe em branco para manter)' : '';
+  $('#em-usuario').value = e.usuario; $('#em-senha').value = ''; $('#em-senha').placeholder = e.senhaDefinida ? '(guardada; deixe em branco para manter)' : e.senhaIlegivel ? 'A senha guardada não pôde ser lida: digite de novo' : '';
+  if (e.senhaIlegivel) $('#em-resultado').textContent = 'A senha guardada não pôde ser lida neste computador. Digite a senha de novo e clique em Entrar.';
   $('#em-imap').value = e.imap.host; $('#em-imap-porta').value = e.imap.port; $('#em-smtp').value = e.smtp.host; $('#em-smtp-porta').value = e.smtp.port;
   $('#em-leitura').value = e.leitura; $('#em-envio').value = e.envio;
 }
