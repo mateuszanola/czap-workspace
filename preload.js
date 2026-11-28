@@ -56,6 +56,7 @@ contextBridge.exposeInMainWorld('czap', {
     info: () => ipcRenderer.invoke('celular:info'),
     ativo: () => ipcRenderer.invoke('celular:ativo'),
     ativar: (v) => ipcRenderer.invoke('celular:ativar', v),
+    redes: (r) => ipcRenderer.invoke('celular:redes', r),
     host: (h) => ipcRenderer.invoke('celular:host', h),
     renovar: () => ipcRenderer.invoke('celular:renovar'),
     preparar: () => ipcRenderer.invoke('celular:preparar'),

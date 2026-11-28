@@ -917,11 +917,18 @@ async function atualizarCelular() {
   celularAtivo = i.ativo;
   renderPainel();
   $('#cel-corpo').hidden = !i.ativo;
+  $('#cel-wifi').checked = i.wifi; $('#cel-ts').checked = i.ts;
+  $('#cel-ts-estado').textContent = i.tsEncontrado ? '(Tailscale encontrado neste computador)' : '(instale o Tailscale para usar)';
   if (document.activeElement !== $('#cel-host')) $('#cel-host').value = i.host;
-  mostrarQr($('#cel-qr'), i.qr && i.ligado ? i.qr : '', 'Código para conectar o celular');
-  $('#cel-aparelhos').textContent = !i.ativo ? '' : !i.ligado ? 'Desligado: veja a mensagem acima.'
-    : i.qr ? `Celulares com aviso ativo: ${i.aparelhos}. O código só vale neste computador; quem o escanear passa a ter acesso.` : 'Escreva o nome do computador no Tailscale para gerar o código.';
+  mostrarQr($('#cel-qr-android'), i.qrAndroid && i.ligado ? i.qrAndroid : '', 'Código para conectar o app Android');
+  $('#cel-enderecos').textContent = !i.ativo ? '' : !i.ligado ? 'Desligado: veja a mensagem abaixo.'
+    : i.enderecos.length ? `Endereços: ${i.enderecos.join(', ')}` : 'Marque Wi-Fi ou Tailscale para gerar o código.';
+  mostrarQr($('#cel-qr'), i.qr && i.ligado ? i.qr : '', 'Código para conectar o iPhone');
+  $('#cel-aparelhos').textContent = !i.ativo ? '' : 'O código só vale neste computador; quem o escanear passa a ter acesso. Gerar novo código desconecta todos.';
 }
+const salvarRedes = async () => { const r = await api.celular.redes({ wifi: $('#cel-wifi').checked, ts: $('#cel-ts').checked }); $('#cel-resultado').textContent = r.erro || ''; atualizarCelular(); };
+$('#cel-wifi').addEventListener('change', salvarRedes);
+$('#cel-ts').addEventListener('change', salvarRedes);
 $('#btn-conexoes').addEventListener('click', async () => {
   for (const r of ['#cel-resultado', '#cli-resultado', '#em-resultado']) $(r).textContent = '';
   $('#dlg-conexoes').showModal();

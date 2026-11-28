@@ -3,7 +3,13 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { criar, novoEstado } = require('./remoto');
+const { criar, novoEstado, classificar, enderecosDe } = require('./remoto');
+
+// quem pode conectar
+assert.strictEqual(classificar('127.0.0.1'), 'local'); assert.strictEqual(classificar('::1'), 'local'); assert.strictEqual(classificar('::ffff:127.0.0.1'), 'local');
+assert.strictEqual(classificar('192.168.0.20'), 'wifi'); assert.strictEqual(classificar('10.1.2.3'), 'wifi'); assert.strictEqual(classificar('172.20.0.5'), 'wifi'); assert.strictEqual(classificar('172.32.0.5'), 'fora');
+assert.strictEqual(classificar('100.101.2.3'), 'ts'); assert.strictEqual(classificar('100.63.0.1'), 'fora'); assert.strictEqual(classificar('8.8.8.8'), 'fora'); assert.strictEqual(classificar('::ffff:8.8.8.8'), 'fora'); assert.strictEqual(classificar(undefined), 'fora');
+assert.deepStrictEqual(enderecosDe({ en0: [{ family: 'IPv4', address: '192.168.0.20', internal: false }, { family: 'IPv6', address: 'fe80::1' }], lo0: [{ family: 'IPv4', address: '127.0.0.1', internal: true }], utun4: [{ family: 'IPv4', address: '100.101.2.3', internal: false }], ppp0: [{ family: 'IPv4', address: '8.8.8.8', internal: false }] }), { wifi: ['192.168.0.20'], ts: ['100.101.2.3'] });
 
 (async () => {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'czap-mobile-'));
@@ -57,6 +63,10 @@ const { criar, novoEstado } = require('./remoto');
   r.mudou();
   assert.ok((await le()).includes('trabalhando'));
   await leitor.cancel();
+
+  // freio: depois de 20 tentativas erradas, o endereco e bloqueado (mesmo com o token certo)
+  await Promise.all(Array.from({ length: 22 }, () => fetch(base + '/api/estado', { headers: { 'x-token': 'errado' } })));
+  assert.strictEqual((await fetch(base + '/api/estado', { headers: h })).status, 429, 'bloqueado por excesso de tentativas');
 
   r.parar();
   fs.rmSync(pasta, { recursive: true, force: true });

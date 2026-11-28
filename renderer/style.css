@@ -460,3 +460,5 @@ code { font: 13px var(--mono); color: var(--tinta); background: rgba(29, 33, 37,
 }
 
 .avancado { margin: 6px 0 12px; } .avancado summary { cursor: pointer; font-weight: 500; color: var(--tinta-2); padding: 6px 0; } .avancado[open] summary { margin-bottom: 8px; }
+
+.sub { margin: 14px 0 4px; font-size: 15px; font-weight: 600; }

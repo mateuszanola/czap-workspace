@@ -22,6 +22,29 @@ const ARQUIVOS = { // so estes arquivos de mobile/ sao servidos
 const TIPOS = ['enviar', 'decidir', 'parar', 'nova', 'avisar', 'escolher'];
 const MAX_CORPO = 64 * 1024;
 
+// Quem pode conectar: so este computador, a rede local (Wi-Fi/cabo) e o Tailscale. IP publico nunca.
+function classificar(ip) {
+  const a = String(ip || '').replace(/^::ffff:/, '');
+  if (a === '::1' || a.startsWith('127.')) return 'local';
+  const p = a.split('.').map(Number);
+  if (p.length !== 4 || p.some((x) => !Number.isInteger(x))) return 'fora';
+  if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return 'ts'; // CGNAT do Tailscale
+  if (p[0] === 10 || (p[0] === 192 && p[1] === 168) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 169 && p[1] === 254)) return 'wifi';
+  return 'fora';
+}
+// Enderecos deste computador por tipo de rede (para o QR): { wifi: [...], ts: [...] }
+function enderecosDe(interfaces) {
+  const r = { wifi: [], ts: [] };
+  for (const lista of Object.values(interfaces || {})) {
+    for (const i of lista || []) {
+      if (i.family !== 'IPv4' || i.internal) continue;
+      const tipo = classificar(i.address);
+      if (tipo === 'wifi' || tipo === 'ts') r[tipo].push(i.address);
+    }
+  }
+  return r;
+}
+
 function novoToken() { return crypto.randomBytes(24).toString('base64url'); }
 
 function igual(a, b) {
@@ -30,7 +53,8 @@ function igual(a, b) {
 }
 
 // estado = { token, vapid:{publica,privada}, assinaturas:[...] }, guardado por quem chama (salvar).
-function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso = () => null }) {
+// redes: quais tipos de conexao aceitar alem do proprio computador, ex.: () => ({ wifi: true, ts: false })
+function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso = () => null, redes = () => ({ wifi: false, ts: false }) }) {
   webpush.setVapidDetails('https://czap.com.br', estado.vapid.publica, estado.vapid.privada);
   const ouvintes = new Set();
   let ultimo = '';
@@ -43,7 +67,16 @@ function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso =
   });
   const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
 
+  // Freio para tentativas erradas (o servidor agora pode ser alcancado pela rede): 20 erros em 1 min bloqueiam o endereco por 1 min.
+  const erros = new Map();
+  const bloqueado = (ip) => { const e = erros.get(ip); return !!e && e.n >= 20 && Date.now() - e.t < 60000; };
+  const erro = (ip) => { const e = erros.get(ip); const agora = Date.now(); erros.set(ip, e && agora - e.t < 60000 ? { n: e.n + 1, t: e.t } : { n: 1, t: agora }); };
+
   const servidor = http.createServer(async (req, res) => {
+    const tipo = classificar(req.socket.remoteAddress);
+    const r = redes();
+    if (!(tipo === 'local' || (tipo === 'wifi' && r.wifi) || (tipo === 'ts' && r.ts))) { res.writeHead(403); return res.end(); }
+    const ip = req.socket.remoteAddress;
     const url = new URL(req.url, 'http://x');
     res.setHeader('x-content-type-options', 'nosniff');
     if (req.method === 'GET' && ARQUIVOS[url.pathname]) {
@@ -57,7 +90,8 @@ function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso =
     if (!url.pathname.startsWith('/api/')) return json(res, 404, { erro: 'nao encontrado' });
 
     const token = req.headers['x-token'] || url.searchParams.get('t') || '';
-    if (!igual(token, estado.token)) { await new Promise((r) => setTimeout(r, 400)); return json(res, 401, { erro: 'sem acesso' }); }
+    if (bloqueado(ip)) return json(res, 429, { erro: 'muitas tentativas' });
+    if (!igual(token, estado.token)) { erro(ip); await new Promise((r) => setTimeout(r, 400)); return json(res, 401, { erro: 'sem acesso' }); }
 
     try {
       if (req.method === 'GET' && url.pathname === '/api/estado') return json(res, 200, { abas: abas(), uso: uso() });
@@ -110,11 +144,12 @@ function criar({ estado, salvar, abas, comando, pasta, pastaExtra = pasta, uso =
       })));
       if (mortas.length) { estado.assinaturas = estado.assinaturas.filter((s) => !mortas.includes(s.endpoint)); salvar(); }
     },
-    iniciar: (porta) => new Promise((ok, erro) => { servidor.once('error', erro); servidor.listen(porta, '127.0.0.1', () => ok(servidor.address().port)); }),
+    // host: '127.0.0.1' (so este computador) ou '0.0.0.0' (rede/Tailscale; quem pode entrar e decidido por classificar + redes)
+    iniciar: (porta, host = '127.0.0.1') => new Promise((ok, falha) => { servidor.once('error', falha); servidor.listen(porta, host, () => ok(servidor.address().port)); }),
     parar() { for (const r of ouvintes) r.end(); servidor.close(); servidor.closeAllConnections?.(); },
   };
 }
 
 function novoEstado() { return { token: novoToken(), vapid: (({ publicKey, privateKey }) => ({ publica: publicKey, privada: privateKey }))(webpush.generateVAPIDKeys()), assinaturas: [] }; }
 
-module.exports = { criar, novoEstado, novoToken };
+module.exports = { criar, novoEstado, novoToken, classificar, enderecosDe };

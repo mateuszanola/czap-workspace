@@ -133,6 +133,7 @@ else $('#mic').onclick = () => {
 
 // ---- avisos push ----
 const b64 = (s) => Uint8Array.from(atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const nativo = !!window.CZAP; // dentro do app Android: avisos e desconectar sao do proprio app
 const temPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 async function assinatura() { return temPush ? (await navigator.serviceWorker.ready).pushManager.getSubscription() : null; }
 async function ligarAvisos() {
@@ -188,17 +189,19 @@ aplicarFonte();
 $('#letra-menor').onclick = () => passo(-1);
 $('#letra-maior').onclick = () => passo(1);
 $('#cfg').onclick = async () => {
-  $('#cfg-avisos').disabled = !temPush;
-  $('#cfg-avisos').checked = !!(await assinatura()) && Notification.permission === 'granted';
+  $('#cfg-avisos').disabled = !temPush && !nativo;
+  $('#cfg-avisos').checked = nativo ? window.CZAP.avisos() : !!(await assinatura()) && Notification.permission === 'granted';
   $('#dlg-cfg').showModal();
 };
 $('#cfg-fechar').onclick = () => $('#dlg-cfg').close();
 $('#dlg-cfg').addEventListener('click', (e) => { if (e.target === $('#dlg-cfg')) $('#dlg-cfg').close(); });
 $('#cfg-avisos').onchange = async (e) => {
+  if (nativo) { window.CZAP.definirAvisos(e.target.checked); return; }
   try { if (e.target.checked) await ligarAvisos(); else await desligarAvisos(); aviso(''); }
   catch (err) { e.target.checked = !e.target.checked; aviso(err.message); $('#dlg-cfg').close(); }
 };
 $('#cfg-sair').onclick = async () => {
+  if (nativo) { window.CZAP.sair(); return; }
   await desligarAvisos().catch(() => {});
   try { localStorage.removeItem('czap-token'); } catch { /* ok */ }
   location.reload();
@@ -242,7 +245,7 @@ const inicioLiberado = new Promise((r) => { liberarInicio = r; }); // a conexao 
 
 (async () => {
   await inicioLiberado; // service worker e conexao so depois da animacao: nada pesado enquanto ela roda
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && !nativo) navigator.serviceWorker.register('/sw.js').catch(() => {});
   if (!token) return aviso('Escaneie o QR de Conexões, Celular, no workspace.');
   ouvir();
 })();
