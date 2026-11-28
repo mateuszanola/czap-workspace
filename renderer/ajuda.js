@@ -38,6 +38,8 @@ window.AJUDA = [
     '- Barras e C piscando rápido: escrevendo a resposta.',
     '- Barras em âmbar pulsando: esperando uma decisão sua.',
     '- Parado: terminou.'] },
+  { secao: 'Primeiros passos', titulo: 'Novidades de cada versão', texto: [
+    'Quando o programa é atualizado, a primeira abertura mostra um aviso com o que mudou. A versão aparece no rodapé; clique nela para ver as novidades de novo.'] },
   { secao: 'Primeiros passos', titulo: 'Renomear uma conversa', texto: [
     'Clique no nome da conversa (no alto) ou no lápis ao lado, digite o novo nome e aperte Enter. Também dá para clicar duas vezes na conversa, na lista da esquerda.'] },
   { secao: 'Primeiros passos', titulo: 'Suas conversas ficam salvas', texto: [

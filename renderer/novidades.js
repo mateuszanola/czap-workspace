@@ -1,0 +1,38 @@
+// O que mudou em cada versao, em linguagem simples. Na primeira abertura depois de atualizar, o programa mostra isto num aviso.
+// Ao publicar uma versao nova: acrescente uma entrada NO TOPO (a versao tem que ser igual a do package.json).
+(function (raiz) {
+  const NOVIDADES = [
+    { versao: '1.3.6', itens: [
+      'Ao atualizar, a primeira abertura mostra um aviso com o que mudou (este aqui).',
+      'A versão do programa aparece no rodapé. Clique nela para ver as novidades de novo.',
+    ] },
+    { versao: '1.3.5', itens: [
+      'O e-mail agora mantém a senha guardada depois de fechar o programa. Digite a senha uma vez de novo em Conexões e clique em Entrar.',
+      'Se a senha guardada não puder ser lida, o painel de e-mail avisa e pede para digitar de novo.',
+    ] },
+    { versao: '1.3.4', itens: [
+      'WhatsApp: novo botão Verificar histórico (em Conexões) e a opção "Já conversa comigo no WhatsApp" no cadastro do cliente, para liberar o envio quando o histórico não veio do celular.',
+      'A atualização do programa ficou mais confiável e deixa um registro do que aconteceu.',
+    ] },
+    { versao: '1.3.3', itens: ['O ícone da CZAP nas respostas se mexe conforme o que o Claude está fazendo: pensando, usando uma ferramenta, escrevendo ou esperando você.'] },
+    { versao: '1.3.2', itens: [
+      'No celular, o botão Conectar de novo lê o QR sem sair do app.',
+      'Dá para renomear uma conversa (lápis ao lado do nome ou dois cliques na lista).',
+    ] },
+    { versao: '1.3.1', itens: [
+      'O programa avisa quando há uma versão nova e atualiza com um clique.',
+      'E-mail: botão Entrar que confere a senha na hora.',
+      'O programa passou a se chamar CZAP A.I Workspace.',
+    ] },
+  ];
+  // -1, 0, 1
+  const comparar = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0) ? -1 : 1; } return 0; };
+  // O que mostrar: tudo que e mais novo que a ultima versao vista (ate a atual); sem registro, as 2 ultimas.
+  function novidadesPara(ultimaVista, atual, max = 4) {
+    const ate = NOVIDADES.filter((n) => comparar(n.versao, atual) <= 0);
+    const novas = ultimaVista ? ate.filter((n) => comparar(n.versao, ultimaVista) > 0) : ate.slice(0, 2);
+    return novas.slice(0, max);
+  }
+  const api = { NOVIDADES, comparar, novidadesPara };
+  if (typeof module !== 'undefined') module.exports = api; else raiz.novidades = api;
+})(typeof window !== 'undefined' ? window : globalThis);
