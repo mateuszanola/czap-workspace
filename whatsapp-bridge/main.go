@@ -28,6 +28,7 @@ import (
 	"go.mau.fi/whatsmeow"
 	waProto "go.mau.fi/whatsmeow/binary/proto"
 	"go.mau.fi/whatsmeow/proto/waMmsRetry"
+	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -897,6 +898,14 @@ func main() {
 	if err := os.MkdirAll("store", 0755); err != nil {
 		logger.Errorf("Failed to create store directory: %v", err)
 		return
+	}
+
+	// Pede ao celular o historico completo na hora de vincular (so vale numa vinculacao nova): sem ele, o sistema nao sabe quem ja conversou.
+	store.DeviceProps.RequireFullSync = proto.Bool(true)
+	if hs := store.DeviceProps.HistorySyncConfig; hs != nil {
+		hs.FullSyncDaysLimit = proto.Uint32(365)
+		hs.FullSyncSizeMbLimit = proto.Uint32(512)
+		hs.RecentSyncDaysLimit = proto.Uint32(365)
 	}
 
 	container, err := sqlstore.New(context.Background(), "sqlite", "file:store/whatsapp.db?_pragma=foreign_keys(1)", dbLog)

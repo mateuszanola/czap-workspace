@@ -51,7 +51,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
   <header class="placa">
     <img src="logo.svg" alt="CZAP" class="logo">
-    <span class="modelo-placa">A.I Workspace</span>
+    <span class="modelo-placa">A.I Workspace</span><small id="versao" class="versao-placa"></small>
     <span class="espaco"></span>
     <button id="nova-aba" class="botao escuro" title="Nova conversa (Ctrl+T)"><svg class="ic"><use href="#i-mais"/></svg>Nova conversa</button>
     <button id="btn-clientes" class="botao fantasma"><svg class="ic"><use href="#i-cliente"/></svg>Clientes</button>
@@ -346,6 +346,8 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
           </label>
           <p class="dica"><b>Proteção do número:</b> o envio só vai para cliente cadastrado que já escreveu para você, com intervalo entre mensagens, limites por hora e por dia e sem texto repetido. Quando o Claude não envia por isso, ele explica o motivo.</p>
           <p id="wa-resumo" class="nota"></p>
+          <div class="linha"><button id="wa-diag" class="botao contorno pequeno" title="Mostra o que o programa guardou das conversas e o que ele enxerga de cada cliente">Verificar histórico</button></div>
+          <pre id="wa-diag-texto" class="diag" hidden></pre>
           <button id="wa-desvincular" class="botao fantasma pequeno vermelho" title="Apaga a sessão e as mensagens guardadas">Desvincular este WhatsApp</button>
         </div>
       </section>
