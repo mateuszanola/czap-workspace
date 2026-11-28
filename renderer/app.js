@@ -667,7 +667,7 @@ async function abrirRetomar() {
   }) : [Object.assign(document.createElement('p'), { className: 'nota', textContent: 'Nenhuma conversa anterior nesta pasta. (Se o histórico é apagado ao fechar, ligue-o em Configurações.)' })]));
 }
 
-api.versao().then((v) => { $('#versao').textContent = `v${v}`; });
+api.versao().then((v) => { $('#versao').textContent = `Versão ${v}`; });
 document.querySelectorAll('[data-marca]').forEach((m) => m.replaceWith(window.criarMarca()));
 
 // ---------- Boas-vindas ----------

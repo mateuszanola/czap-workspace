@@ -92,7 +92,7 @@ button { cursor: pointer; }
 }
 .logo { height: 22px; }
 .diag { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--raio); background: var(--chapa-alta); font: 500 13px/1.5 var(--sans); white-space: pre-wrap; box-shadow: 0 0 0 1px rgba(29, 33, 37, .1); }
-.versao-placa { margin-left: 10px; font: 500 11px/1 var(--sans); color: var(--tinta-3); }
+.versao-rodape { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 500 12px/1 var(--sans); color: var(--tinta-2); pointer-events: none; }
 .modelo-placa {
   font: 500 13px/1 var(--gravado); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-2);
   padding-left: 14px; margin-left: 10px; box-shadow: inset 1px 0 0 var(--sulco), inset 2px 0 0 var(--brilho);
@@ -329,7 +329,7 @@ code { font: 13px var(--mono); color: var(--tinta); background: rgba(29, 33, 37,
 @media (max-width: 1240px) { #btn-conexoes { padding-inline: 10px; } }
 
 /* Selo Climb: ultima linha da pagina, canto inferior esquerdo; guia de uso no canto direito */
-.selo { grid-area: selo; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 2px; border-top: 1px solid var(--sulco); --climb-selo-altura: 28px; }
+.selo { position: relative; grid-area: selo; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 2px; border-top: 1px solid var(--sulco); --climb-selo-altura: 28px; }
 
 /* Botao de ajuda e guia de uso */
 .ajuda-botao {
