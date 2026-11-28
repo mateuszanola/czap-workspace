@@ -34,7 +34,7 @@ const ATALHOS_PADRAO = [
   { rotulo: 'Revisar planilha', prompt: 'Abra a planilha {arquivo}, explique de forma simples o que ela contém e aponte erros, fórmulas quebradas ou valores fora do padrão. Não altere o arquivo original.' },
   { rotulo: 'Explicar um arquivo', prompt: 'Me explique de forma simples o que é e o que contém o arquivo {arquivo}.' },
 ];
-const PADRAO = { pastaMae: '', modelo: 'sonnet', provedor: 'claude', modeloProvedor: { codex: '', gemini: '' }, modoConversa: 'chat', usoAoVivo: false, fonte: 15, apagarConversasAoFechar: true, atalhos: ATALHOS_PADRAO };
+const PADRAO = { pastaMae: '', modelo: 'sonnet', provedor: 'claude', modeloProvedor: { codex: '', gemini: '' }, modoConversa: 'chat', permissao: 'manual', usoAoVivo: false, fonte: 15, apagarConversasAoFechar: false, atalhos: ATALHOS_PADRAO };
 
 function lerConfig() {
   try { return { ...PADRAO, ...JSON.parse(fs.readFileSync(CONFIG, 'utf8')) }; } catch { return { ...PADRAO }; }
@@ -299,7 +299,7 @@ ipcMain.handle('celular:info', async () => {
   if (!host) { // tenta descobrir o nome do PC na rede do Tailscale
     try { host = (JSON.parse(await tailscale(['status', '--json'])).Self?.DNSName || '').replace(/\.$/, ''); } catch { /* sem Tailscale */ }
   }
-  const url = host ? `https://${host}/#t=${c.token}` : '';
+  const url = host ? `https://${host}/?t=${c.token}` : '';
   // QR do app Android: enderecos do PC (Wi-Fi e/ou Tailscale) + codigo. O app tenta um por um.
   const ends = enderecosDe(os.networkInterfaces());
   const urls = [...(c.wifi === true ? ends.wifi : []), ...(c.ts === true ? ends.ts : [])].map((ip) => `http://${ip}:${c.porta}`);
@@ -485,11 +485,11 @@ ipcMain.handle('wa:desvincular', async () => {
 
 // ---- Conversas em modo chat (Claude no modo estruturado, sem terminal) ----
 const chats = new Map(); // id -> { sessao, wc }
-function abrirChat(wc, { id, modelo, retomar }) {
+function abrirChat(wc, { id, modelo, retomar, permissao }) {
   const cfg = lerConfig();
   if (!cfg.pastaMae || !fs.existsSync(cfg.pastaMae)) throw new Error('A pasta de trabalho não foi encontrada. Escolha outra em Configurações.');
   const cx = prepararClaude(cfg.pastaMae);
-  const extras = ['--settings', configurarClaude(cx.permitir, { semStatus: true }), ...cx.extras]; // no chat a linha de status nao roda (o uso vem dos eventos)
+  const extras = ['--settings', configurarClaude(cx.permitir, { semStatus: true }), '--permission-mode', nucleo.PERMISSOES.includes(permissao) ? permissao : 'manual', ...cx.extras]; // no chat a linha de status nao roda (o uso vem dos eventos)
   const cmd = nucleo.comandoChat(process.platform, modelo, cx.instrucoes, process.env.CZAP_CHAT_CMD, process.env.SHELL, extras, retomar);
   const env = { ...process.env, DISABLE_NON_ESSENTIAL_MODEL_CALLS: '1', CZAP_EMAIL_SENHA: senhaEmail(), CZAP_WA_TOKEN: integracoes().whatsapp?.token || '' };
   limparMarcadores(env);
@@ -503,13 +503,14 @@ function abrirChat(wc, { id, modelo, retomar }) {
   sessao.iniciar();
 }
 const sessaoDe = (id) => chats.get(id)?.sessao;
-ipcMain.handle('chat:abrir', (e, o) => abrirChat(e.sender, { id: String(o.id), modelo: o.modelo, retomar: o.retomar }));
+ipcMain.handle('chat:abrir', (e, o) => abrirChat(e.sender, { id: String(o.id), modelo: o.modelo, retomar: o.retomar, permissao: o.permissao }));
 ipcMain.on('chat:enviar', (_e, id, texto) => { if (typeof texto === 'string' && texto.length < 100000) sessaoDe(id)?.enviar(texto); });
 // extra = { answers: { pergunta: "opcao" } } so para perguntas do Claude; qualquer outra forma e descartada
 const respostasValidas = (x) => (x && typeof x === 'object' && x.answers && typeof x.answers === 'object' && Object.keys(x.answers).length <= 8
   && Object.entries(x.answers).every(([k, v]) => typeof k === 'string' && k.length < 500 && typeof v === 'string' && v.length < 500) ? { answers: { ...x.answers } } : undefined);
 ipcMain.on('chat:responder', (_e, id, pedido, permitir, extra) => sessaoDe(id)?.responder(String(pedido), !!permitir, respostasValidas(extra)));
 ipcMain.on('chat:interromper', (_e, id) => sessaoDe(id)?.interromper());
+ipcMain.on('chat:permissao', (_e, id, modo) => { if (nucleo.PERMISSOES.includes(modo)) sessaoDe(id)?.trocarPermissao(modo); });
 ipcMain.on('chat:modelo', (_e, id, modelo) => { if (nucleo.MODELOS.includes(modelo)) sessaoDe(id)?.trocarModelo(modelo); });
 ipcMain.on('chat:fechar', (_e, id) => { const c = chats.get(id); chats.delete(id); c?.sessao.fechar(); });
 // Conversas antigas desta pasta (para "Retomar anterior"): titulo = primeira mensagem do usuario.
@@ -536,6 +537,19 @@ ipcMain.handle('chat:sessoes', () => {
     } catch { /* arquivo ilegivel */ }
     return { id: f.replace(/\.jsonl$/, ''), titulo, quando: t };
   });
+});
+
+// Mensagens de uma conversa gravada (para reabrir as abas com o que ja foi dito). null = nao existe.
+ipcMain.handle('chat:historico', (_e, sid) => {
+  const pasta = lerConfig().pastaMae;
+  if (!pasta || !/^[\w-]{8,64}$/.test(String(sid))) return null;
+  const arq = path.join(CLAUDE_DIR, 'projects', pasta.replace(/[^A-Za-z0-9]/g, '-'), `${sid}.jsonl`);
+  try {
+    const tam = fs.statSync(arq).size, n = Math.min(tam, 4 << 20), buf = Buffer.alloc(n), fd = fs.openSync(arq, 'r'); // so o final (a conversa pode ser enorme)
+    fs.readSync(fd, buf, 0, n, tam - n); fs.closeSync(fd);
+    const txt = buf.toString('utf8');
+    return nucleo.historicoDeJsonl(tam > n ? txt.slice(txt.indexOf('\n') + 1) : txt);
+  } catch { return null; }
 });
 
 // ---- Janelas ----

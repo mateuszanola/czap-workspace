@@ -107,6 +107,7 @@ class SessaoChat extends EventEmitter {
   }
 
   interromper() { return this._enviar({ type: 'control_request', request_id: `i${Date.now()}`, request: { subtype: 'interrupt' } }); }
+  trocarPermissao(modo) { return this._enviar({ type: 'control_request', request_id: `p${Date.now()}`, request: { subtype: 'set_permission_mode', mode: modo } }); }
   trocarModelo(modelo) { return this._enviar({ type: 'control_request', request_id: `m${Date.now()}`, request: { subtype: 'set_model', model: modelo } }); }
   fechar() {
     this.vivo = false;

@@ -8,8 +8,8 @@ android {
         applicationId 'br.com.czap.workspace'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName '1.2.0'
+        versionCode 3
+        versionName '1.3.0'
     }
 
     // Assinatura: com KS_FILE/KS_PASS (chave guardada) o APK de cada versao instala por cima da anterior.

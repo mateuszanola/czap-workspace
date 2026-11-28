@@ -42,6 +42,7 @@
     if (/whatsapp_enviar_arquivo$/.test(n)) return `Posso enviar o arquivo ${e.arquivo || ''} por WhatsApp para ${e.cliente || ''}?${e.legenda ? ` Legenda: “${e.legenda}”` : ''}`;
     if (/whatsapp_enviar$/.test(n)) return `Posso enviar este WhatsApp para ${e.cliente || ''}? “${e.texto || ''}”`;
     if (/email_enviar$/.test(n)) return `Posso enviar este e-mail para ${[].concat(e.para || []).join(', ')}? Assunto: ${e.assunto || ''}. “${e.texto || ''}”${e.anexos?.length ? ` Anexos: ${e.anexos.join(', ')}` : ''}`;
+    if (n === 'ExitPlanMode') return `O Claude terminou o plano. Posso começar a executar?${e.plan ? ` Plano: ${String(e.plan).slice(0, 1500)}` : ''}`;
     if (n === 'AskUserQuestion') return 'O Claude fez uma pergunta: escolha uma opção na conversa.';
     const det = detalheFerramenta(n, e);
     return `Posso usar “${rotuloFerramenta(n, e)}”?${det ? ` ${det}` : ''}`;
@@ -189,6 +190,17 @@
         linhasTxt.push(`Você: ${texto}`); aparar();
         lista.dataset.forcar = '1'; rolagem();
         mostrarDigitando();
+      },
+      // Mensagens de uma conversa anterior (so texto): [{ p: 'u' | 'c', t }]
+      historico(itens) {
+        if (!itens?.length) return;
+        tirarVazio();
+        itens.forEach((m, i) => {
+          if (m.p === 'u') { const l = el('div', 'msg usuario'), b = el('div', 'msg-bolha'); b.textContent = m.t; l.append(b); lista.append(l); linhasTxt.push(`Você: ${m.t}`); }
+          else { const c = msgClaude(`h${i}`); c.texto = m.t; renderizar(c.corpo, m.t); linhasTxt.push(m.t); }
+        });
+        aparar();
+        nota('Conversa anterior. Continue de onde parou.');
       },
       evento(ev) {
         if (ev.t === 'trabalhando' || ev.t === 'pensando') mostrarDigitando();

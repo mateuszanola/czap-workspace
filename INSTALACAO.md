@@ -38,33 +38,34 @@ Abra o link do Android direto no celular. O do PC, no PC.
 
 ## 3. Configurar as conexões (no PC)
 
-Botão **Conexões**, no topo.
+Botões **Clientes** e **Conexões**, no topo.
 
 1. **Clientes:** nome, WhatsApp (com DDD), e-mail e, se quiser, o grupo (use o id `...@g.us`). **Salvar clientes**.
-2. **WhatsApp:** marque **Conectar ao WhatsApp** e escaneie o código com o celular do cliente (WhatsApp, Aparelhos conectados). O envio vem **desligado**; ligue só depois de testar a leitura.
-3. **E-mail:** endereço e senha. Os servidores da Locaweb já vêm preenchidos (confira no painel dela). **Testar conexão**. O envio também vem desligado.
+2. **Conexões, WhatsApp:** marque **Conectar ao WhatsApp** e escaneie o código com o celular do cliente (WhatsApp, Aparelhos conectados). O envio vem **desligado**; ligue só depois de testar a leitura.
+3. **Conexões, E-mail:** endereço e senha. Os servidores da Locaweb já vêm preenchidos (confira no painel dela). **Testar conexão**. O envio também vem desligado.
 
-## 4. App no celular Android (APK)
+## 4. Conectar o celular (Android e iPhone: o mesmo código)
 
-1. No PC: **Conexões, Celular**, marque **Ativar acesso pelo celular**. Deixe marcado **Pelo Wi-Fi** (celular e PC na mesma rede) e, se quiser acessar de qualquer lugar, **Tailscale** (veja o item abaixo). Um QR aparece.
-2. No celular, abra o arquivo `CZAP-Workspace.apk`. O Android pede para permitir **instalar apps desconhecidos** desta origem: permita e instale.
-3. Abra o app **CZAP Workspace**, permita as notificações, toque em **Escanear QR** e aponte para o QR do PC.
-4. Pronto: as conversas aparecem. O app mantém uma notificação pequena ("Conectado ao computador") e **avisa quando uma tarefa termina ou o Claude precisa de você**. Ao abrir o app, os avisos pausam.
-5. Ajustes ficam em ⚙ dentro do app (avisos, tamanho da letra, desconectar).
+No PC e no celular, faça uma vez:
 
-Para acessar **de qualquer lugar** (fora do Wi-Fi): instale o **Tailscale** (tailscale.com) no PC e no celular, na mesma conta, e deixe marcado Tailscale em Conexões. Não é preciso mais nada.
+1. Instale o **Tailscale** (tailscale.com/download) no PC e no celular e entre na **mesma conta** nos dois.
+2. No navegador do PC, abra login.tailscale.com, aba **DNS**, role até **HTTPS Certificates** e clique em **Enable**.
+3. No workspace: **Conexões, Celular**, marque **Ativar acesso pelo celular** e clique em **Gerar código**. Aparece um QR.
 
-Se mudar o Wi-Fi ou o endereço do PC e o app não achar o computador, escaneie o QR de novo.
+Depois, escolha o seu celular:
 
-## 5. App no iPhone (pelo Safari)
+**iPhone**
+1. Aponte a **câmera** para o QR e abra o link. Ele abre no **Safari**.
+2. Toque em **Compartilhar** (quadrado com seta), role e toque em **Adicionar à Tela de Início**.
+3. Feche o Safari e abra o app pelo **ícone CZ** criado (use sempre o ícone: o código de acesso vai junto).
+4. No app, toque em ⚙ e ligue **Receber avisos** (permita as notificações). Precisa de iOS 16.4 ou mais novo.
 
-O iPhone não instala APK. O app entra pela Tela de Início, e os avisos exigem conexão segura (HTTPS) pelo Tailscale:
+**Android**
+1. Baixe e instale o APK (item 1). O Android pede para permitir **instalar apps desconhecidos**: permita.
+2. Abra o app **CZAP Workspace**, permita as notificações, toque em **Escanear QR** e aponte para o QR do PC.
+3. As conversas aparecem. O app avisa quando uma tarefa termina ou o Claude precisa de você.
 
-1. Instale o **Tailscale** no PC e no iPhone, na mesma conta.
-2. No painel do Tailscale (login.tailscale.com, aba **DNS**), ligue **HTTPS Certificates** (uma vez só).
-3. No PC: **Conexões, Celular, iPhone (pelo Safari)**, clique em **Preparar acesso** e escaneie o QR com a câmera do iPhone.
-4. No **Safari**: Compartilhar, **Adicionar à Tela de Início**. Abra o ícone CZ criado.
-5. No app, toque em ⚙ e ligue **Receber avisos** (permita as notificações). Precisa de iOS 16.4 ou mais novo.
+Em **Opções avançadas** (no mesmo lugar) há o modo pelo Wi-Fi sem Tailscale (só Android) e o botão para gerar um novo código e desconectar todos os celulares.
 
 ## 6. Problemas comuns
 
@@ -74,6 +75,8 @@ O iPhone não instala APK. O app entra pela Tela de Início, e os avisos exigem 
 | O Claude não responde | PowerShell, `claude`, conferir o login. |
 | App Android: "Não encontrei o computador" | O PC precisa estar ligado, com o workspace aberto, e na mesma rede (ou com o Tailscale ligado nos dois). Se mudou de rede, escaneie o QR de novo. |
 | O Android não instala o APK | Permita "instalar apps desconhecidos" para o app que abriu o arquivo. |
+| iPhone: não consigo ligar os avisos | Abra pelo ícone da Tela de Início (não pelo Safari) e confira o iOS 16.4 ou mais novo. |
+| iPhone: perdeu a conexão | Apague o ícone e refaça o passo do iPhone com o QR novo. |
 | Não chegam avisos no Android | Permita as notificações do app e tire o app da economia de bateria. Depois de reiniciar o celular, abra o app uma vez. |
 | WhatsApp não envia | Veja se está **Conectado** e leia o último bloqueio em Conexões, WhatsApp. |
 

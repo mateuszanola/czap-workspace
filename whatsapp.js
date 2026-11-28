@@ -1,6 +1,7 @@
 // WhatsApp via ponte do whatsapp-mcp (whatsapp-bridge): le o banco de mensagens e envia pela API local.
 // Sem Electron; usado por mcp-whatsapp.js e testado em whatsapp.test.js.
 const fs = require('fs');
+const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const pol = require('./politica');
 
@@ -37,7 +38,22 @@ function criar(cfg, buscar = fetch, ext = {}) {
   const agora = ext.agora || Date.now;
   const esperar = ext.esperar || ((ms) => new Promise((r) => setTimeout(r, ms)));
   const abrir = () => new DatabaseSync(cfg.db, { readOnly: true, timeout: 3000 }); // a ponte grava ao mesmo tempo: espera em vez de falhar
-  const numeroDoJid = (jid) => jid.split('@')[0];
+  // O WhatsApp novo identifica varios contatos por um codigo interno (NNN@lid), nao pelo telefone. A ponte guarda a
+  // correspondencia codigo -> telefone no banco de sessao; sem ela o cliente "nunca escreveu" e a conversa nao aparece.
+  let mapa = { t: 0, m: new Map() };
+  function mapaLid() {
+    if (agora() - mapa.t < 5000) return mapa.m;
+    const m = new Map();
+    try {
+      const db = new DatabaseSync(cfg.dbSessao || path.join(path.dirname(cfg.db), 'whatsapp.db'), { readOnly: true, timeout: 3000 });
+      try { for (const r of db.prepare('SELECT lid, pn FROM whatsmeow_lid_map').all()) m.set(parte(r.lid), parte(r.pn)); } finally { db.close(); }
+    } catch { /* ponte antiga ou sem o mapa: segue so com o que tem */ }
+    mapa = { t: agora(), m };
+    return m;
+  }
+  const parte = (v) => String(v).split('@')[0].split(':')[0];
+  const numeroDoJid = (jid) => (jid.endsWith('@lid') ? mapaLid().get(parte(jid)) || parte(jid) : parte(jid));
+  const numeroDoRemetente = (s) => mapaLid().get(parte(s)) || String(s);
   const ehGrupo = (jid) => jid.endsWith('@g.us');
 
   // Cliente a que o chat pertence (conversa direta pelo numero, grupo pelo nome cadastrado).
@@ -83,7 +99,7 @@ function criar(cfg, buscar = fetch, ext = {}) {
       return {
         chat: c.jid, nome: nomeDe(c),
         mensagens: linhas.reverse().map((m) => ({
-          id: m.id, hora: m.timestamp, de: m.minha ? 'eu' : (pol.clientePorNumero(cfg.clientes, m.sender)?.nome || m.sender),
+          id: m.id, hora: m.timestamp, de: m.minha ? 'eu' : (pol.clientePorNumero(cfg.clientes, numeroDoRemetente(m.sender))?.nome || numeroDoRemetente(m.sender)),
           texto: m.content || '', ...(m.midia && { midia: m.midia, arquivo: m.filename }),
         })),
       };
@@ -124,7 +140,7 @@ function criar(cfg, buscar = fetch, ext = {}) {
   function gravarEnvios(r) {
     const corte = agora() - 2 * DIA;
     r.enviados = r.enviados.filter((e) => e.t > corte); r.bloqueios = r.bloqueios.filter((b) => b.t > corte).slice(-50);
-    fs.mkdirSync(require('path').dirname(cfg.arquivoEnvios), { recursive: true });
+    fs.mkdirSync(path.dirname(cfg.arquivoEnvios), { recursive: true });
     fs.writeFileSync(`${cfg.arquivoEnvios}.tmp`, JSON.stringify(r));
     for (let i = 0; ; i++) { // no Windows o rename pode falhar um instante (antivirus, outro processo lendo)
       try { fs.renameSync(`${cfg.arquivoEnvios}.tmp`, cfg.arquivoEnvios); break; } catch (e) {
@@ -160,7 +176,7 @@ function criar(cfg, buscar = fetch, ext = {}) {
   // Trava de arquivo: duas conversas (ou duas chamadas em paralelo) nunca verificam e reservam ao mesmo tempo.
   const arqTrava = `${cfg.arquivoEnvios}.lock`;
   async function comTrava(fn) {
-    fs.mkdirSync(require('path').dirname(cfg.arquivoEnvios), { recursive: true });
+    fs.mkdirSync(path.dirname(cfg.arquivoEnvios), { recursive: true });
     for (let i = 0; i < 60; i++) {
       let fd;
       try { fd = fs.openSync(arqTrava, 'wx'); } catch (e) {

@@ -25,6 +25,10 @@ assert.deepStrictEqual(enderecosDe({ en0: [{ family: 'IPv4', address: '192.168.0
   const post = (p, corpo, headers = h) => fetch(base + p, { method: 'POST', headers, body: JSON.stringify(corpo) });
 
   assert.strictEqual((await fetch(base + '/')).status, 200, 'pagina deve abrir sem token');
+  fs.writeFileSync(path.join(pasta, 'manifest.json'), JSON.stringify({ name: 'CZAP', start_url: '/' }));
+  assert.strictEqual((await (await fetch(base + '/manifest.json')).json()).start_url, '/', 'manifesto sem codigo e o comum');
+  assert.strictEqual((await (await fetch(base + `/manifest.json?t=${estado.token}`)).json()).start_url, `/?t=${estado.token}`, 'atalho do iPhone abre ja conectado');
+  assert.strictEqual((await (await fetch(base + '/manifest.json?t=errado')).json()).start_url, '/', 'codigo errado nao vaza nada');
   assert.strictEqual((await fetch(base + '/app.js')).status, 404, 'arquivo que nao existe');
   assert.strictEqual((await fetch(base + '/logo.svg')).status, 200, 'logo vem da pasta extra');
   assert.strictEqual((await fetch(base + '/climb-selo.js')).status, 404, 'selo ausente na pasta extra');
