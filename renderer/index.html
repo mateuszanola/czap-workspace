@@ -271,23 +271,34 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <div class="gaveta-corpo" tabindex="-1" autofocus>
       <section id="sec-celular">
         <h2 class="legenda">Celular</h2>
-        <p class="dica">Veja as conversas, mande pedidos por texto ou voz e receba aviso quando uma tarefa terminar. Funciona com o workspace aberto.</p>
+        <p class="dica">Veja as conversas, mande pedidos e receba aviso quando uma tarefa terminar. Funciona com o workspace aberto.</p>
         <label class="check"><input id="cel-ativo" type="checkbox"> Ativar acesso pelo celular</label>
         <div id="cel-corpo" hidden>
-          <details class="avancado"><summary>Como conectar</summary>
-          <ol class="dica passos">
-            <li>Instale o Tailscale (tailscale.com) neste computador e no celular, entrando com a mesma conta.</li>
-            <li>No painel do Tailscale, ligue o <b>HTTPS Certificates</b> (uma vez só, em DNS).</li>
-            <li>Clique em <b>Preparar acesso</b>.</li>
-            <li>No celular, abra a câmera, escaneie o código e, no Chrome, toque em <b>Instalar app</b>. Depois toque em <b>Ativar avisos</b>.</li>
-          </ol></details>
-          <label class="campo"><span>Nome deste computador no Tailscale</span><input id="cel-host" placeholder="meu-pc.xxxx.ts.net" spellcheck="false"></label>
-          <div class="linha">
-            <button id="cel-preparar" class="botao contorno pequeno">Preparar acesso</button>
-            <button id="cel-renovar" class="botao fantasma pequeno" title="Gera outro código e desconecta os celulares que já estavam conectados">Gerar novo código</button>
+          <div class="campo">
+            <span>Por onde o celular chega aqui</span>
+            <label class="check"><input id="cel-wifi" type="checkbox"> Pelo Wi-Fi da mesma rede (casa ou escritório)</label>
+            <label class="check"><input id="cel-ts" type="checkbox"> De qualquer lugar, pelo Tailscale <small id="cel-ts-estado" class="nota"></small></label>
           </div>
+          <h3 class="sub">Android</h3>
+          <ol class="dica passos">
+            <li>Instale o app <b>CZAP Workspace</b> (arquivo APK) no celular.</li>
+            <li>Abra o app, toque em <b>Escanear QR</b> e aponte para este código.</li>
+          </ol>
+          <span id="cel-qr-android" class="qr-caixa" hidden></span>
+          <p id="cel-enderecos" class="nota"></p>
+          <details class="avancado"><summary>iPhone (pelo Safari)</summary>
+            <ol class="dica passos">
+              <li>Instale o Tailscale (tailscale.com) neste computador e no iPhone, na mesma conta.</li>
+              <li>No painel do Tailscale (aba DNS), ligue <b>HTTPS Certificates</b>, uma vez só.</li>
+              <li>Clique em <b>Preparar acesso</b> aqui e escaneie o código abaixo com a câmera do iPhone.</li>
+              <li>No Safari: Compartilhar, <b>Adicionar à Tela de Início</b>. Abra o ícone e, em ⚙, ligue os avisos.</li>
+            </ol>
+            <label class="campo"><span>Nome deste computador no Tailscale</span><input id="cel-host" placeholder="meu-pc.xxxx.ts.net" spellcheck="false"></label>
+            <div class="linha"><button id="cel-preparar" class="botao contorno pequeno">Preparar acesso</button></div>
+            <span id="cel-qr" class="qr-caixa" hidden></span>
+          </details>
+          <div class="linha"><button id="cel-renovar" class="botao fantasma pequeno" title="Gera outro código e desconecta os celulares que já estavam conectados">Gerar novo código</button></div>
           <p id="cel-resultado" class="resultado" role="status"></p>
-          <span id="cel-qr" class="qr-caixa" hidden></span>
           <p id="cel-aparelhos" class="nota"></p>
         </div>
       </section>

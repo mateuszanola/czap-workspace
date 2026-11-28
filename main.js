@@ -7,6 +7,7 @@ const { spawn, execFile } = require('child_process');
 const QRCode = require('qrcode');
 const nucleo = require('./nucleo');
 const remoto = require('./remoto');
+const { enderecosDe } = remoto;
 const conexoes = require('./conexoes');
 const usoAoVivo = require('./usoaovivo');
 const { SessaoChat } = require('./chat');
@@ -261,8 +262,9 @@ async function ligarCelular() {
   celular = null;
   const c = integracoes().celular;
   if (!c.ativo) return null;
-  celular = remoto.criar({ estado: c, salvar: salvarInteg, abas: todasAbas, uso: () => ({ ...lerUso(), plano: planos.claude }), comando: comandoCelular, pasta: path.join(__dirname, 'mobile'), pastaExtra: path.join(__dirname, 'renderer') });
-  try { await celular.iniciar(c.porta); return null; } catch (e) { celular = null; return e.code === 'EADDRINUSE' ? `A porta ${c.porta} já está em uso.` : String(e.message); }
+  // Wi-Fi e Tailscale so valem se ligados em Conexões; sem nenhum dos dois, o servidor fica so neste computador.
+  celular = remoto.criar({ estado: c, salvar: salvarInteg, abas: todasAbas, uso: () => ({ ...lerUso(), plano: planos.claude }), comando: comandoCelular, pasta: path.join(__dirname, 'mobile'), pastaExtra: path.join(__dirname, 'renderer'), redes: () => ({ wifi: c.wifi === true, ts: c.ts === true }) });
+  try { await celular.iniciar(c.porta, c.wifi === true || c.ts === true ? '0.0.0.0' : '127.0.0.1'); return null; } catch (e) { celular = null; return e.code === 'EADDRINUSE' ? `A porta ${c.porta} já está em uso.` : String(e.message); }
 }
 
 async function comandoCelular(c) {
@@ -298,11 +300,19 @@ ipcMain.handle('celular:info', async () => {
     try { host = (JSON.parse(await tailscale(['status', '--json'])).Self?.DNSName || '').replace(/\.$/, ''); } catch { /* sem Tailscale */ }
   }
   const url = host ? `https://${host}/#t=${c.token}` : '';
-  return { ativo: c.ativo, ligado: !!celular, porta: c.porta, host, url, qr: url ? await QRCode.toDataURL(url, { margin: 1, width: 240 }) : '', aparelhos: c.assinaturas.length };
+  // QR do app Android: enderecos do PC (Wi-Fi e/ou Tailscale) + codigo. O app tenta um por um.
+  const ends = enderecosDe(os.networkInterfaces());
+  const urls = [...(c.wifi === true ? ends.wifi : []), ...(c.ts === true ? ends.ts : [])].map((ip) => `http://${ip}:${c.porta}`);
+  const qrAndroid = urls.length ? await QRCode.toDataURL(JSON.stringify({ v: 1, urls, t: c.token }), { margin: 1, width: 240 }) : '';
+  return { ativo: c.ativo, ligado: !!celular, porta: c.porta, wifi: c.wifi === true, ts: c.ts === true, tsEncontrado: ends.ts.length > 0, enderecos: urls, qrAndroid,
+    host, url, qr: url ? await QRCode.toDataURL(url, { margin: 1, width: 240 }) : '', aparelhos: c.assinaturas.length };
 });
 ipcMain.handle('celular:ativo', () => !!integracoes().celular.ativo);
+ipcMain.handle('celular:redes', async (_e, r) => { const c = integracoes().celular; c.wifi = !!r?.wifi; c.ts = !!r?.ts; salvarInteg(); return { erro: await ligarCelular() }; });
 ipcMain.handle('celular:ativar', async (_e, ativo) => {
-  integracoes().celular.ativo = !!ativo;
+  const c0 = integracoes().celular;
+  if (ativo) { c0.wifi ??= true; c0.ts ??= true; } // ao ligar pela primeira vez: Wi-Fi e Tailscale juntos (so enderecos privados)
+  c0.ativo = !!ativo;
   salvarInteg();
   return { erro: await ligarCelular() };
 });
@@ -655,6 +665,14 @@ app.whenReady().then(() => {
       await esperar(500);
       await print('-ajuda');
       await js("document.querySelector('#dlg-ajuda [data-fechar]').click()");
+      if (process.env.CZAP_SMOKE_CEL) { // opcional: liga o acesso pelo celular e tira print do QR do app Android
+        await js("document.querySelector('#dlg-ajuda [data-fechar]')?.click(); czap.celular.ativar(true); 0");
+        await esperar(800);
+        await js("document.querySelector('#btn-conexoes').click()");
+        await esperar(1500);
+        await print('-celular');
+        await js("czap.celular.ativar(false); 0");
+      }
       if (process.env.CZAP_SMOKE_WA) { // opcional (precisa de rede): liga a ponte do WhatsApp e tira print do QR
         await js("czap.whatsapp.ativar(true)");
         await esperar(7000);
