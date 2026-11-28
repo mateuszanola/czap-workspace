@@ -301,6 +301,8 @@ api.aoComandoCelular(async (c) => {
   else if (c.tipo === 'parar') parar(aba);
 });
 
+// Renomear: leva o cursor ao nome da conversa, com o texto selecionado
+function renomear() { if (!ativa) return; const t = $('#titulo'); t.focus(); t.select(); }
 function renderAbas() {
   snapshot();
   const lista = $('#abas');
@@ -316,6 +318,8 @@ function renderAbas() {
     b.querySelector('.nome').textContent = a.nome;
     b.querySelector('.estado b').textContent = ESTADO[a.estado];
     b.addEventListener('click', () => ativar(a));
+    b.title = 'Clique duas vezes para renomear';
+    b.addEventListener('dblclick', () => { ativar(a); renomear(); });
     li.querySelector('.fechar').addEventListener('click', () => fecharAba(a));
     return li;
   }));
@@ -327,7 +331,7 @@ function renderPainel() {
   $('#boas-vindas').hidden = !!cfg.pastaMae;
   $('#vazio').hidden = !!a || !cfg.pastaMae;
   $('#titulo').value = a ? a.nome : '';
-  $('#titulo').disabled = !a;
+  $('#titulo').disabled = !a; $('#renomear').disabled = !a;
   $('#permissao').value = a?.permissao || cfg.permissao || 'manual';
   $('#permissao').disabled = !a?.chat; // so no modo conversa (no terminal, use Shift+Tab)
   document.querySelectorAll('#modelo button').forEach((b) => {
@@ -584,6 +588,7 @@ $('#permissao').addEventListener('change', (e) => {
 });
 $('#titulo').addEventListener('input', (e) => { if (ativa) { ativa.nome = e.target.value || 'Conversa'; ativa.nomeAuto = false; renderAbas(); } });
 $('#titulo').addEventListener('change', salvarAbas);
+$('#renomear').addEventListener('click', renomear);
 $('#titulo').addEventListener('keydown', (e) => { if (e.key === 'Enter') msg.focus(); });
 $('#nova-aba').addEventListener('click', () => novaAba());
 $('#vazio-nova').addEventListener('click', () => novaAba());
@@ -966,6 +971,8 @@ $('#em-remover').addEventListener('click', async () => {
 $('#em-leitura').addEventListener('change', (e) => { if (e.target.value === 'tudo' && !confirm('O Claude poderá ler toda a caixa de entrada. Continuar?')) { e.target.value = 'clientes'; return; } salvarOpcoesEmail(); });
 
 
+let linkCelular = '';
+$('#cel-copiar').addEventListener('click', async () => { await navigator.clipboard.writeText(linkCelular); $('#cel-resultado').textContent = 'Link copiado. No app do celular, toque em Conectar de novo e cole o link.'; });
 async function atualizarCelular() {
   const i = await api.celular.info();
   $('#cel-ativo').checked = i.ativo;
@@ -980,6 +987,7 @@ async function atualizarCelular() {
   $('#cel-enderecos').textContent = !i.ativo ? '' : !i.ligado ? 'Desligado: veja a mensagem abaixo.'
     : i.enderecos.length ? `Endereços: ${i.enderecos.join(', ')}` : 'Marque Wi-Fi ou Tailscale para gerar o código.';
   mostrarQr($('#cel-qr'), i.qr && i.ligado ? i.qr : '', 'Código para conectar o celular');
+  linkCelular = i.qr && i.ligado ? i.url : ''; $('#cel-copiar').hidden = !linkCelular;
   $('#cel-aparelhos').textContent = !i.ativo ? '' : 'Quem escanear o código passa a ter acesso às suas conversas. Em Opções avançadas dá para gerar outro código e desconectar todos.';
 }
 const salvarRedes = async () => { const r = await api.celular.redes({ wifi: $('#cel-wifi').checked, ts: $('#cel-ts').checked }); $('#cel-resultado').textContent = r.erro || ''; atualizarCelular(); };

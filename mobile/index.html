@@ -74,6 +74,9 @@
   form { display:flex; gap:8px; align-items:flex-end; }
   textarea { flex:1; min-height:44px; max-height:120px; resize:none; border:1px solid var(--sulco); border-radius:12px; padding:10px; font:inherit; background:var(--alta); }
   #aviso { margin:8px 16px 0; font-size:16px; color:var(--tinta2); }
+  #reconectar-caixa { margin:8px 16px 0; }
+  #leitor { position:relative; margin:0 16px 12px; border-radius:12px; overflow:hidden; background:#000; aspect-ratio:1; } #leitor video { width:100%; height:100%; object-fit:cover; }
+  #dlg-conectar .corpo { padding:0 0 16px; } #dlg-conectar p { margin:0; padding:0 16px 12px; color:var(--tinta2); } #dlg-conectar .acoes { display:flex; gap:8px; padding:0 16px 12px; flex-wrap:wrap; } #conectar-link { width:100%; font:inherit; padding:12px; border-radius:10px; border:1px solid var(--sulco); background:var(--alta); color:var(--tinta); }
   /* selo Climb */
   .selo { display:flex; align-items:center; justify-content:space-between; padding:2px 8px 4px 16px; box-shadow:inset 0 1px 0 var(--sulco); --climb-selo-altura:24px; }
   .ajuda { width:44px; height:44px; padding:0; border-radius:50%; background:none; display:grid; place-items:center; font:600 16px/1 system-ui; color:var(--tinta2); }
@@ -142,6 +145,7 @@
   </div>
 </details>
 <p id="aviso" role="status" hidden></p>
+<div id="reconectar-caixa" hidden><button id="reconectar" class="escuro">Conectar de novo</button></div>
 
 <main>
   <ul id="lista"></ul>
@@ -168,7 +172,19 @@
     <p id="cfg-avisos-dica" style="margin:0;padding:0 16px 12px;font-size:13px;color:var(--tinta2)" hidden>Para ligar os avisos no iPhone: feche o Safari, abra o app pelo <b>ícone da Tela de Início</b> (Compartilhar, Adicionar à Tela de Início) e use o iOS 16.4 ou mais novo.</p>
     <div class="linha"><span>Tamanho da letra<small>Do texto da conversa.</small></span><span class="par"><button id="letra-menor" aria-label="Diminuir letra">A−</button><button id="letra-maior" aria-label="Aumentar letra">A+</button></span></div>
     <div class="linha"><span>Conexão<small id="cfg-conexao">Conectando…</small></span></div>
+    <div class="linha"><span>Conectar de novo<small>Se o app perdeu a conexão: escaneie o QR do workspace aqui mesmo.</small></span><button id="cfg-reconectar">Escanear</button></div>
     <div class="linha"><span>Desconectar este celular<small>Apaga o código guardado aqui. Para voltar, escaneie o QR do workspace de novo.</small></span><button id="cfg-sair" class="verm">Desconectar</button></div>
+  </div>
+</dialog>
+<dialog id="dlg-conectar">
+  <header><h2>Conectar ao workspace</h2><button id="conectar-fechar" class="icone" aria-label="Fechar">✕</button></header>
+  <div class="corpo">
+    <p id="conectar-dica">No computador, abra <b>Conexões, Celular</b> e clique em <b>Gerar código</b>. Depois toque em <b>Escanear QR</b> e aponte esta câmera para o código na tela.</p>
+    <div id="leitor" hidden><video id="leitor-video" playsinline muted></video></div>
+    <div class="acoes"><button id="conectar-escanear" class="escuro">Escanear QR</button></div>
+    <p>Ou cole o link do código:</p>
+    <div class="acoes"><input id="conectar-link" placeholder="https://…ts.net/?t=…" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="conectar-colar">Conectar</button></div>
+    <p id="conectar-aviso" role="status"></p>
   </div>
 </dialog>
 <dialog id="dlg-ajuda">

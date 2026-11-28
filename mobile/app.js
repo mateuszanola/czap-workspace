@@ -14,7 +14,7 @@ if (token) {
   const mf = document.querySelector('link[rel=manifest]'); if (mf) mf.href = '/manifest.json?t=' + encodeURIComponent(token);
 }
 
-const aviso = (t) => { $('#aviso').textContent = t || ''; $('#aviso').hidden = !t; };
+const aviso = (t) => { $('#aviso').textContent = t || ''; $('#aviso').hidden = !t; $('#reconectar-caixa').hidden = !t; };
 const api = (caminho, corpo) => fetch(caminho, { method: corpo ? 'POST' : 'GET', headers: { 'x-token': token, 'content-type': 'application/json' }, body: corpo && JSON.stringify(corpo) })
   .then((r) => { if (!r.ok) throw new Error(r.status === 401 ? 'Sem acesso. Escaneie o QR do workspace de novo.' : 'Erro ' + r.status); return r.json(); });
 
@@ -213,6 +213,48 @@ $('#cfg-sair').onclick = async () => {
   try { localStorage.removeItem('czap-token'); } catch { /* ok */ }
   location.reload();
 };
+
+// ---- reconectar sem sair do app: le o QR do workspace pela camera (o QR aberto pela camera do celular cairia no Safari, que nao compartilha o codigo com o app instalado) ----
+let fluxo = null;
+function pararCamera() { fluxo?.getTracks().forEach((t) => t.stop()); fluxo = null; $('#leitor').hidden = true; }
+function usarCodigo(texto) {
+  const m = /[?#&]t=([\w-]{16,128})/.exec(texto) || /"t"\s*:\s*"([\w-]{16,128})"/.exec(texto);
+  if (!m) return false;
+  pararCamera();
+  try { localStorage.setItem('czap-token', m[1]); } catch { /* ok */ }
+  let u; try { u = new URL(texto.trim()); } catch { u = null; }
+  const outro = u && u.protocol === 'https:' && u.origin !== location.origin; // o computador mudou de nome: vai para o endereco novo
+  location.replace((outro ? u.origin : '') + '/?t=' + m[1]);
+  return true;
+}
+async function escanear() {
+  const av = $('#conectar-aviso');
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('sem camera');
+    if (!window.jsQR) await new Promise((ok, falha) => { const s = document.createElement('script'); s.src = '/jsqr.js'; s.onload = ok; s.onerror = falha; document.head.append(s); });
+    fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+  } catch { av.textContent = 'Não consegui abrir a câmera. Permita a câmera para este app ou cole o link abaixo.'; return; }
+  const v = $('#leitor-video'); v.srcObject = fluxo; await v.play().catch(() => {});
+  $('#leitor').hidden = false; av.textContent = 'Aponte para o código na tela do computador.';
+  const tela = document.createElement('canvas'), ctx = tela.getContext('2d', { willReadFrequently: true });
+  const olhar = () => {
+    if (!fluxo) return;
+    if (v.videoWidth) {
+      tela.width = v.videoWidth; tela.height = v.videoHeight; ctx.drawImage(v, 0, 0);
+      const r = window.jsQR(ctx.getImageData(0, 0, tela.width, tela.height).data, tela.width, tela.height);
+      if (r?.data) { if (usarCodigo(r.data)) return; av.textContent = 'Esse QR não é do workspace. Tente o de Conexões, Celular.'; }
+    }
+    setTimeout(olhar, 150);
+  };
+  olhar();
+}
+const abrirConectar = () => { if (nativo) { window.CZAP.sair(); return; } $('#dlg-cfg').close(); $('#conectar-aviso').textContent = ''; $('#dlg-conectar').showModal(); };
+$('#reconectar').onclick = abrirConectar;
+$('#cfg-reconectar').onclick = abrirConectar;
+$('#conectar-escanear').onclick = escanear;
+$('#conectar-colar').onclick = () => { if (!usarCodigo($('#conectar-link').value)) $('#conectar-aviso').textContent = 'Esse link não parece o do workspace. Copie o link inteiro (termina com ?t=…).'; };
+$('#conectar-fechar').onclick = () => $('#dlg-conectar').close();
+$('#dlg-conectar').addEventListener('close', pararCamera);
 
 // ---- entrada animada: a logo monta peca a peca e voa para o topo; toque pula ----
 let liberarInicio;
