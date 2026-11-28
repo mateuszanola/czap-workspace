@@ -177,8 +177,19 @@ async function ligarAvisos() {
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64((await api('/api/chave')).publica) });
   await api('/api/push', sub.toJSON());
+  try { localStorage.setItem('czap-avisos', '1'); } catch { /* ok */ }
+}
+// Os avisos ligados neste celular precisam estar tambem registrados no computador. O computador esquece os celulares quando o codigo
+// e renovado; por isso, a cada abertura o app registra de novo (e refaz a assinatura se o sistema a perdeu).
+async function ressincronizarAvisos() {
+  if (nativo || !temPush || Notification.permission !== 'granted') return;
+  let ligado = false; try { ligado = localStorage.getItem('czap-avisos') === '1'; } catch { /* ok */ }
+  let sub = await assinatura();
+  if (!sub && ligado) sub = await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64((await api('/api/chave')).publica) });
+  if (sub) await api('/api/push', sub.toJSON());
 }
 async function desligarAvisos() {
+  try { localStorage.setItem('czap-avisos', '0'); } catch { /* ok */ }
   const sub = await assinatura();
   if (!sub) return;
   await api('/api/push/remover', { endpoint: sub.endpoint }).catch(() => {});
@@ -328,4 +339,5 @@ const inicioLiberado = new Promise((r) => { liberarInicio = r; }); // a conexao 
   if ('serviceWorker' in navigator && !nativo) navigator.serviceWorker.register('/sw.js').catch(() => {});
   if (!token) return aviso('Escaneie o QR de Conexões, Celular, no workspace.');
   ouvir();
+  ressincronizarAvisos().catch(() => {});
 })();

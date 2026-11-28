@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, clipboard, shell, Menu, screen, webContents, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, clipboard, shell, Menu, screen, webContents, safeStorage, powerMonitor } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -265,7 +265,7 @@ async function ligarCelular() {
   const c = integracoes().celular;
   if (!c.ativo) return null;
   // Wi-Fi e Tailscale so valem se ligados em Conexões; sem nenhum dos dois, o servidor fica so neste computador.
-  celular = remoto.criar({ estado: c, salvar: salvarInteg, abas: todasAbas, uso: () => ({ ...lerUso(), plano: planos.claude }), comando: comandoCelular, pasta: path.join(__dirname, 'mobile'), pastaExtra: path.join(__dirname, 'renderer'), redes: () => ({ wifi: c.wifi === true, ts: c.ts === true }) });
+  celular = remoto.criar({ estado: c, salvar: salvarInteg, abas: todasAbas, uso: () => ({ ...lerUso(), plano: planos.claude }), comando: comandoCelular, aoAparelhos: () => avisarTelas('celular:aparelhos'), log: (t) => console.error(t), pasta: path.join(__dirname, 'mobile'), pastaExtra: path.join(__dirname, 'renderer'), redes: () => ({ wifi: c.wifi === true, ts: c.ts === true }) });
   try { await celular.iniciar(c.porta, c.wifi === true || c.ts === true ? '0.0.0.0' : '127.0.0.1'); return null; } catch (e) { celular = null; return e.code === 'EADDRINUSE' ? `A porta ${c.porta} já está em uso.` : String(e.message); }
 }
 
@@ -291,8 +291,9 @@ function tailscale(args) {
 
 ipcMain.on('celular:snapshot', (e, abas) => { snaps.set(e.sender.id, Array.isArray(abas) ? abas : []); celular?.mudou(); });
 ipcMain.on('celular:avisar', (_e, a) => {
-  // So avisa o celular quando ninguem esta olhando o workspace.
-  if (!celular || BrowserWindow.getAllWindows().some((w) => w.isFocused())) return;
+  // So avisa o celular quando ninguem esta usando o workspace: janela em foco E computador em uso nos ultimos 45 s.
+  // (so "em foco" nao basta: quem pede a tarefa pelo celular deixa a janela em foco no computador parado)
+  if (!celular || (BrowserWindow.getAllWindows().some((w) => w.isFocused()) && powerMonitor.getSystemIdleTime() < 45)) return;
   celular.notificar({ titulo: String(a.titulo).slice(0, 80), corpo: String(a.corpo || '').slice(0, 160), tag: String(a.tag || '') });
 });
 ipcMain.handle('celular:info', async () => {
@@ -308,6 +309,15 @@ ipcMain.handle('celular:info', async () => {
   const qrAndroid = urls.length ? await QRCode.toDataURL(JSON.stringify({ v: 1, urls, t: c.token }), { margin: 1, width: 240 }) : '';
   return { ativo: c.ativo, ligado: !!celular, porta: c.porta, wifi: c.wifi === true, ts: c.ts === true, tsEncontrado: ends.ts.length > 0, enderecos: urls, qrAndroid,
     host, url, qr: url ? await QRCode.toDataURL(url, { margin: 1, width: 240 }) : '', aparelhos: c.assinaturas.length };
+});
+ipcMain.handle('celular:aparelhos', () => celular?.aparelhos() || { push: 0, app: 0 });
+ipcMain.handle('celular:testar', async () => {
+  if (!celular) return 'O acesso pelo celular está desligado.';
+  const { push, app } = celular.aparelhos();
+  if (!push && !app) return 'Nenhum celular com avisos ligados. No app do celular, toque em ⚙ e ligue Receber avisos.';
+  const r = await celular.notificar({ titulo: 'CZAP A.I Workspace', corpo: 'Aviso de teste: se você viu isto, os avisos estão funcionando.', tag: 'teste' });
+  if (!push) return 'Enviei ao app Android conectado (ele mostra os avisos de tarefa sozinho).';
+  return r.falhas.length ? `Enviado a ${r.enviados} de ${push} celular(es). Falhou: ${r.falhas.map((f) => `${f.status || 'sem resposta'} ${f.motivo}`).join('; ')}` : `Enviado a ${r.enviados} celular(es). Se não chegou, abra o app do celular pelo ícone da Tela de Início e confira Ajustes, Notificações.`;
 });
 ipcMain.handle('celular:ativo', () => !!integracoes().celular.ativo);
 ipcMain.handle('celular:redes', async (_e, r) => { const c = integracoes().celular; c.wifi = !!r?.wifi; c.ts = !!r?.ts; salvarInteg(); return { erro: await ligarCelular() }; });

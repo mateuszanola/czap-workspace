@@ -124,7 +124,7 @@ public class ConexaoService extends Service {
     }
 
     private void ouvir(String base) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(base + "/api/eventos?t=" + URLEncoder.encode(cfg.token(), "UTF-8")).openConnection();
+        HttpURLConnection c = (HttpURLConnection) new URL(base + "/api/eventos?origem=android&t=" + URLEncoder.encode(cfg.token(), "UTF-8")).openConnection();
         c.setConnectTimeout(5000);
         c.setReadTimeout(60000); // o computador manda um sinal a cada 20 s; 60 s sem nada = caiu
         c.setRequestProperty("Accept", "text/event-stream");

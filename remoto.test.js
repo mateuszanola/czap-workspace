@@ -18,7 +18,8 @@ assert.deepStrictEqual(enderecosDe({ en0: [{ family: 'IPv4', address: '192.168.0
   let salvou = 0, recebido = null, abas = [{ id: 'a', nome: 'Teste', estado: 'pronto' }];
   const extra = fs.mkdtempSync(path.join(os.tmpdir(), 'czap-extra-'));
   fs.writeFileSync(path.join(extra, 'logo.svg'), '<svg/>');
-  const r = criar({ estado, salvar: () => salvou++, abas: () => abas, comando: async (c) => { recebido = c; }, pasta, pastaExtra: extra });
+  let mudouAp = 0;
+  const r = criar({ estado, aoAparelhos: () => mudouAp++, salvar: () => salvou++, abas: () => abas, comando: async (c) => { recebido = c; }, pasta, pastaExtra: extra });
   const porta = await r.iniciar(0);
   const base = `http://127.0.0.1:${porta}`;
   const h = { 'x-token': estado.token, 'content-type': 'application/json' };
@@ -55,8 +56,15 @@ assert.deepStrictEqual(enderecosDe({ en0: [{ family: 'IPv4', address: '192.168.0
   assert.strictEqual(estado.assinaturas.length, 1, 'mesma assinatura nao duplica');
   await post('/api/push/remover', { endpoint: 'https://push.example/1' });
   assert.strictEqual(estado.assinaturas.length, 0, 'desligar avisos remove a assinatura');
+  assert.deepStrictEqual(r.aparelhos(), { push: 0, app: 0 });
+  assert.ok(mudouAp >= 2, 'quem acompanha os aparelhos e avisado quando liga ou desliga');
   await post('/api/push', { endpoint: 'https://push.example/1', keys: {} });
   assert.ok(salvou >= 1, 'deve salvar a assinatura');
+  assert.deepStrictEqual(r.aparelhos(), { push: 1, app: 0 });
+  const antes = mudouAp;
+  const evA = await fetch(base + '/api/eventos?origem=android', { headers: h }); const leitorA = evA.body.getReader(); await leitorA.read();
+  assert.deepStrictEqual(r.aparelhos(), { push: 1, app: 1 }, 'app Android conectado conta como aparelho'); assert.ok(mudouAp > antes);
+  await leitorA.cancel();
 
   // Eventos: chega o estado inicial e, depois, a mudanca.
   const ev = await fetch(base + '/api/eventos', { headers: h });

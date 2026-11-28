@@ -14,6 +14,8 @@ const TEMA = {
 };
 let cfg;
 let celularAtivo = false; // acesso pelo celular ligado em Conexoes
+let aparelhos = { push: 0, app: 0 }; // celulares com avisos ligados (iPhone/Chrome por push, app Android conectado)
+const temAparelho = () => aparelhos.push + aparelhos.app > 0;
 const abas = []; // { id, nome, modelo, term, fit, el, viva, estado }
 let ativa = null;
 let contador = 0;
@@ -332,6 +334,13 @@ function renderPainel() {
   $('#vazio').hidden = !!a || !cfg.pastaMae;
   $('#titulo').value = a ? a.nome : '';
   $('#titulo').disabled = !a; $('#renomear').disabled = !a;
+  // Sino: reflete se esta conversa avisa o celular, e so vale se algum celular tem os avisos ligados (o mesmo botao do celular)
+  const avisa = !!a && a.avisar !== false && celularAtivo && temAparelho();
+  $('#sino').setAttribute('aria-pressed', String(avisa)); $('#sino').disabled = !a;
+  $('#sino use').setAttribute('href', avisa ? '#i-sino' : '#i-sino-off');
+  $('#sino').title = !celularAtivo ? 'Avisos no celular: ligue o acesso pelo celular em Conexões'
+    : !temAparelho() ? 'Nenhum celular com avisos ligados. No app do celular: ⚙, Receber avisos.'
+    : avisa ? 'Avisando o celular quando esta conversa terminar. Clique para desligar.' : 'Avisos desta conversa desligados. Clique para ligar.';
   $('#permissao').value = a?.permissao || cfg.permissao || 'manual';
   $('#permissao').disabled = !a?.chat; // so no modo conversa (no terminal, use Shift+Tab)
   document.querySelectorAll('#modelo button').forEach((b) => {
@@ -873,9 +882,14 @@ $('#btn-terminal').addEventListener('click', () => { if (!ativa) return; ativa.t
 $('#sino').addEventListener('click', () => {
   if (!ativa) return;
   if (!celularAtivo) { $('#btn-conexoes').click(); return; }
+  if (!temAparelho()) { $('#btn-conexoes').click(); return; } // ninguem para avisar: mostra como ligar
   ativa.avisar = ativa.avisar === false;
   renderPainel();
+  snapshot(); // o celular enxerga o mesmo estado do sino
 });
+const atualizarAparelhos = async () => { aparelhos = await api.aparelhos(); renderPainel(); if ($('#dlg-conexoes').open) atualizarCelular(); };
+api.aoAparelhos(atualizarAparelhos);
+$('#cel-testar').addEventListener('click', async () => { $('#cel-resultado').textContent = 'Enviando…'; $('#cel-resultado').textContent = await api.testarAviso(); });
 
 // ---------- Uso da conta ----------
 // O Claude informa a % usada e quando reinicia; so aparece depois da primeira mensagem.
@@ -1026,7 +1040,7 @@ async function atualizarCelular() {
     : i.enderecos.length ? `Endereços: ${i.enderecos.join(', ')}` : 'Marque Wi-Fi ou Tailscale para gerar o código.';
   mostrarQr($('#cel-qr'), i.qr && i.ligado ? i.qr : '', 'Código para conectar o celular');
   linkCelular = i.qr && i.ligado ? i.url : ''; $('#cel-copiar').hidden = !linkCelular;
-  $('#cel-aparelhos').textContent = !i.ativo ? '' : 'Quem escanear o código passa a ter acesso às suas conversas. Em Opções avançadas dá para gerar outro código e desconectar todos.';
+  $('#cel-aparelhos').textContent = !i.ativo ? '' : (temAparelho() ? `Avisos ligados em ${aparelhos.push + aparelhos.app} celular(es). ` : 'Nenhum celular com avisos ligados ainda (no app: ⚙, Receber avisos). ') + 'Quem escanear o código passa a ter acesso às suas conversas. Em Opções avançadas dá para gerar outro código e desconectar todos.';
 }
 const salvarRedes = async () => { const r = await api.celular.redes({ wifi: $('#cel-wifi').checked, ts: $('#cel-ts').checked }); $('#cel-resultado').textContent = r.erro || ''; atualizarCelular(); };
 $('#cel-wifi').addEventListener('change', salvarRedes);
@@ -1116,6 +1130,7 @@ window.addEventListener('keydown', () => pousar(true), { once: true });
 // ---------- Inicio ----------
 (async () => {
   celularAtivo = await api.celular.ativo();
+  aparelhos = await api.aparelhos();
   uso = await api.lerUso();
   desenharUso();
   cfg = await api.lerConfig();
