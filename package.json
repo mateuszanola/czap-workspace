@@ -1,7 +1,7 @@
 {
   "name": "czap-workspace",
   "productName": "CZAP A.I Workspace",
-  "version": "1.3.9",
+  "version": "1.3.10",
   "description": "Ambiente de trabalho com Claude Code da CZAP Engenharia",
   "main": "main.js",
   "private": true,

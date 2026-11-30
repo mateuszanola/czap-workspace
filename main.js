@@ -475,16 +475,16 @@ async function ligarPonte() {
 }
 ipcMain.handle('wa:info', () => {
   const w = integracoes().whatsapp || {};
-  return { ativo: !!w.ativo, status: wa.status, qr: wa.qr, erro: wa.erro, leitura: w.leitura || 'clientes', envio: w.envio || 'desligado',
+  return { ativo: !!w.ativo, status: wa.status, qr: wa.qr, erro: wa.erro, envio: w.envio || 'desligado',
     resumo: resumoDeEnvios(path.join(WA_DIR, 'envios.json'), w.vinculadoEm), novo: !!w.vinculadoEm && Date.now() - w.vinculadoEm < 7 * 864e5 };
 });
 ipcMain.handle('wa:diagnostico', () => {
   const w = integracoes().whatsapp || {};
-  try { return { ok: true, ...criarWa({ db: path.join(WA_DIR, 'store', 'messages.db'), porta: w.porta, token: w.token, clientes: integracoes().clientes || [], leitura: w.leitura || 'clientes', envio: w.envio || 'desligado' }).diagnostico() }; }
+  try { return { ok: true, ...criarWa({ db: path.join(WA_DIR, 'store', 'messages.db'), porta: w.porta, token: w.token, clientes: integracoes().clientes || [], envio: w.envio || 'desligado' }).diagnostico() }; }
   catch (e) { return { ok: false, erro: 'Ainda não há mensagens guardadas. Conecte o WhatsApp e espere o histórico chegar.' }; }
 });
 ipcMain.handle('wa:ativar', (_e, ativo) => {
-  const w = (integracoes().whatsapp ??= { porta: 18081, leitura: 'clientes', envio: 'desligado', token: remoto.novoToken() });
+  const w = (integracoes().whatsapp ??= { porta: 18081, envio: 'desligado', token: remoto.novoToken() });
   w.ativo = !!ativo;
   salvarInteg();
   atualizarConexoes();
@@ -493,7 +493,6 @@ ipcMain.handle('wa:ativar', (_e, ativo) => {
 ipcMain.handle('wa:config', (_e, c) => {
   const w = integracoes().whatsapp;
   if (!w) return;
-  w.leitura = c.leitura === 'tudo' ? 'tudo' : 'clientes';
   w.envio = c.envio === 'ligado' ? 'ligado' : 'desligado';
   salvarInteg();
   atualizarConexoes();

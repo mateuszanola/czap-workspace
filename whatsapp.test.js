@@ -39,17 +39,16 @@ const HORA_MS = 36e5;
   const wa = criar(base, ponte, relogio);
   const avanca = (ms) => { t += ms; };
 
-  // leitura: so cliente e grupo do cliente
-  assert.deepStrictEqual(wa.listarChats().map((c) => c.nome), ['Alfa Energia', 'Zeta SA', 'Obra Alfa 2026', 'Beta Ltda', 'Delta Eng', 'Familia', 'Epsilon Ltda'], 'conversa direta e grupo do cliente');
-  assert.ok(!JSON.stringify(wa.listarChats()).includes('Estranho'));
-  assert.strictEqual(criar({ ...base, leitura: 'tudo' }, ponte, relogio).listarChats().length, 8, 'modo tudo');
+  // leitura: tudo, cadastrado ou nao
+  assert.strictEqual(wa.listarChats().length, 8, 'le todas as conversas');
+  assert.ok(JSON.stringify(wa.listarChats()).includes('Estranho'), 'inclui quem nao e cliente');
   const msgs = wa.listarMensagens({ chat: 'Alfa Energia' });
   assert.deepStrictEqual(msgs.mensagens.map((m) => m.id), ['m1', 'm2'], 'em ordem de hora');
   assert.strictEqual(msgs.mensagens[0].de, 'Alfa Energia');
   assert.strictEqual(msgs.mensagens[1].arquivo, 'planta.pdf');
   assert.strictEqual(wa.listarMensagens({ chat: 'Alfa Energia', busca: 'memorial' }).mensagens.length, 1);
-  assert.throws(() => wa.listarMensagens({ chat: 'Estranho' }), /cadastrado/, 'nao le quem nao e cliente');
-  assert.throws(() => wa.listarMensagens({ chat: '5511911112222@s.whatsapp.net' }), /cadastrado/, 'nem pelo id');
+  assert.ok(wa.listarMensagens({ chat: 'Estranho' }).mensagens.length >= 0, 'le quem nao e cliente');
+  assert.strictEqual(wa.listarMensagens({ chat: '5511911112222@s.whatsapp.net' }).nome, 'Estranho', 'tambem pelo id');
   assert.throws(() => wa.listarMensagens({ chat: 'alfa' }), /Mais de um chat/);
   assert.ok(wa.listarMensagens({ chat: 'Obra' }).chat === '120363@g.us');
 

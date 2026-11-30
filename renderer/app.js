@@ -969,18 +969,13 @@ async function atualizarWhatsapp() {
   $('#wa-status').textContent = i.erro ? `${STATUS_WA[i.status]} ${i.erro}` : STATUS_WA[i.status];
   $('#wa-qr-dica').hidden = !i.qr;
   mostrarQr($('#wa-qr'), i.qr, 'Código para conectar o WhatsApp');
-  if (document.activeElement !== $('#wa-leitura')) $('#wa-leitura').value = i.leitura;
   if (document.activeElement !== $('#wa-envio')) $('#wa-envio').value = i.envio;
   const r = i.resumo;
   $('#wa-resumo').textContent = `Envios nas últimas 24 h: ${r.hoje} de ${r.limiteDia}.${i.novo ? ' Número recente: limites reduzidos por 7 dias.' : ''}${r.ultimoBloqueio ? ` Último bloqueio: ${r.ultimoBloqueio.motivo}` : ''}`;
 }
 api.whatsapp.aoMudar(() => { if ($('#dlg-conexoes').open) atualizarWhatsapp(); });
 $('#wa-ativo').addEventListener('change', async (e) => { await api.whatsapp.ativar(e.target.checked); atualizarWhatsapp(); });
-const salvarWa = async () => { await api.whatsapp.config({ leitura: $('#wa-leitura').value, envio: $('#wa-envio').value }); atualizarWhatsapp(); };
-$('#wa-leitura').addEventListener('change', async (e) => {
-  if (e.target.value === 'tudo' && !confirm('O Claude poderá ler todas as suas conversas, inclusive as pessoais. Continuar?')) { e.target.value = 'clientes'; return; }
-  salvarWa();
-});
+const salvarWa = async () => { await api.whatsapp.config({ envio: $('#wa-envio').value }); atualizarWhatsapp(); };
 $('#wa-envio').addEventListener('change', salvarWa);
 $('#wa-diag').addEventListener('click', async () => {
   const box = $('#wa-diag-texto'); box.hidden = false; box.textContent = 'Verificando…';

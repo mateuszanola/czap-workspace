@@ -32,7 +32,7 @@ function resumoDeEnvios(arquivo, vinculadoEm, t = Date.now()) {
   return { hoje: r.enviados.filter((e) => t - e.t < DIA).length, limiteDia: limites(vinculadoEm, t).porDia, ultimoBloqueio: r.bloqueios.at(-1) || null };
 }
 
-// cfg = { db, porta, token, clientes, leitura:'clientes'|'tudo', envio:'ligado'|'desligado', pastaAnexos, pastaTrabalho, arquivoEnvios, vinculadoEm }
+// cfg = { db, porta, token, clientes, envio:'ligado'|'desligado', pastaAnexos, pastaTrabalho, arquivoEnvios, vinculadoEm }
 // ext = { agora, esperar } (trocados nos testes)
 function criar(cfg, buscar = fetch, ext = {}) {
   const agora = ext.agora || Date.now;
@@ -62,11 +62,10 @@ function criar(cfg, buscar = fetch, ext = {}) {
     if (ehGrupo(chat.jid)) return cfg.clientes.find((c) => c.grupo && [chat.jid, String(chat.name || '')].some((v) => v.trim().toLowerCase() === c.grupo.trim().toLowerCase()));
     return pol.clientePorNumero(cfg.clientes, numeroDoJid(chat.jid));
   }
-  const liberado = (chat) => cfg.leitura === 'tudo' || !!clienteDoChat(chat);
 
   function chats() {
     const db = abrir();
-    try { return db.prepare('SELECT jid, name, last_message_time AS ultima FROM chats ORDER BY last_message_time DESC').all().filter(liberado); }
+    try { return db.prepare('SELECT jid, name, last_message_time AS ultima FROM chats ORDER BY last_message_time DESC').all(); } // le tudo; so o envio exige cliente cadastrado
     finally { db.close(); }
   }
   const nomeDe = (chat) => (ehGrupo(chat.jid) ? chat.name : clienteDoChat(chat)?.nome || chat.name) || numeroDoJid(chat.jid);
@@ -83,7 +82,7 @@ function criar(cfg, buscar = fetch, ext = {}) {
     if (!q) throw new Error('Informe o chat: nome do cliente, nome do grupo ou o id.');
     const todos = chats();
     const achados = todos.filter((c) => c.jid.toLowerCase() === q || nomeDe(c).toLowerCase().includes(q) || String(c.name || '').toLowerCase().includes(q));
-    if (!achados.length) throw new Error(cfg.leitura === 'tudo' ? `Nenhum chat com "${ref}".` : `Nenhum chat de cliente cadastrado com "${ref}". Só leio conversas de clientes cadastrados.`);
+    if (!achados.length) throw new Error(`Nenhum chat com "${ref}".`);
     const exatos = achados.filter((c) => nomeDe(c).toLowerCase() === q || c.jid.toLowerCase() === q);
     if ((exatos.length || achados.length) > 1) throw new Error(`Mais de um chat: ${(exatos.length ? exatos : achados).map((c) => `${nomeDe(c)} (${c.jid})`).join('; ')}. Use o id.`);
     return exatos[0] || achados[0];

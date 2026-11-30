@@ -52,7 +52,7 @@ function preparar({ dados, exe, raiz, pastaMae, integ, instrucoesBase }) {
   }
   if (waOk) {
     const arq = path.join(dados, 'wa-mcp.json');
-    fs.writeFileSync(arq, JSON.stringify({ db: path.join(dados, 'whatsapp', 'store', 'messages.db'), porta: w.porta, leitura: w.leitura, envio: w.envio, clientes: integ.clientes || [], pastaAnexos: anexos, pastaTrabalho: pastaMae, arquivoEnvios: path.join(dados, 'whatsapp', 'envios.json'), vinculadoEm: w.vinculadoEm || null }));
+    fs.writeFileSync(arq, JSON.stringify({ db: path.join(dados, 'whatsapp', 'store', 'messages.db'), porta: w.porta, envio: w.envio, clientes: integ.clientes || [], pastaAnexos: anexos, pastaTrabalho: pastaMae, arquivoEnvios: path.join(dados, 'whatsapp', 'envios.json'), vinculadoEm: w.vinculadoEm || null }));
     servidores['czap-whatsapp'] = { command: barras(exe), args: [barras(path.join(raiz, 'mcp-whatsapp.js'))], env: { ELECTRON_RUN_AS_NODE: '1', CZAP_WA_CONFIG: barras(arq), CZAP_WA_TOKEN: '${CZAP_WA_TOKEN}' } };
   }
   if (celOk) {

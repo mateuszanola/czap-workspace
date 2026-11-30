@@ -93,7 +93,7 @@ window.AJUDA = [
     '- Se o canal não estiver conectado ou o envio estiver desligado, a tela avisa e leva você para Conexões.'] },
   { secao: 'Clientes e conexões', titulo: 'Cadastrar clientes', texto: [
     'Botão Clientes (no topo). Para cada cliente: nome, WhatsApp (com DDD), e-mail e, se quiser, o grupo do WhatsApp. Para o grupo, prefira o id (termina em @g.us; o Claude mostra na lista de chats): o nome sozinho pode ser copiado por outra pessoa.',
-    'O Claude só lê e escreve para quem está na lista. Quem não estiver precisa ser cadastrado antes.'] },
+    'No WhatsApp o Claude lê todas as conversas e o histórico, cadastrado ou não. Para enviar mensagem, o contato precisa estar cadastrado antes. O e-mail segue a opção de Conexões.'] },
   { secao: 'Clientes e conexões', titulo: 'Conectar o WhatsApp', texto: [
     '- Conexões, WhatsApp, marque Conectar ao WhatsApp.',
     '- No celular: WhatsApp, Aparelhos conectados, Conectar um aparelho, e aponte para o código da tela.',

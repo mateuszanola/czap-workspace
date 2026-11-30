@@ -263,6 +263,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String versao() { return "1.3.9"; }
+        public String versao() { return "1.3.10"; }
     }
 }

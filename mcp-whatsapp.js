@@ -1,4 +1,4 @@
-// Servidor MCP do WhatsApp: o Claude do workspace le conversas de clientes cadastrados e envia mensagens.
+// Servidor MCP do WhatsApp: o Claude do workspace le todas as conversas e envia para clientes cadastrados mensagens.
 // Configuracao em CZAP_WA_CONFIG (arquivo sem segredos); o token da ponte vem em CZAP_WA_TOKEN.
 const fs = require('fs');
 const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
@@ -8,14 +8,13 @@ const { criar } = require('./whatsapp');
 
 // Le a configuracao a cada chamada: mudancas em Conexoes valem na hora, sem reabrir a conversa.
 const lerCfg = () => ({ ...JSON.parse(fs.readFileSync(process.env.CZAP_WA_CONFIG, 'utf8')), token: process.env.CZAP_WA_TOKEN });
-const cfg = lerCfg();
 const wa = new Proxy({}, { get: (_o, nome) => (args) => criar(lerCfg())[nome](args) });
 const servidor = new McpServer({ name: 'czap-whatsapp', version: '1.0.0' });
 const rodar = (fn) => async (args) => {
   try { return { content: [{ type: 'text', text: JSON.stringify(await fn(args), null, 2) }] }; }
   catch (e) { return { isError: true, content: [{ type: 'text', text: String(e.message || e) }] }; }
 };
-const quem = cfg.leitura === 'tudo' ? 'todas as conversas' : 'só conversas e grupos de clientes cadastrados';
+const quem = 'todas as conversas, cadastradas ou não';
 
 servidor.registerTool('whatsapp_listar_chats', {
   description: `Lista chats do WhatsApp (${quem}), do mais recente para o mais antigo.`,
