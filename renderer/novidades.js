@@ -2,6 +2,9 @@
 // Ao publicar uma versao nova: acrescente uma entrada NO TOPO (a versao tem que ser igual a do package.json).
 (function (raiz) {
   const NOVIDADES = [
+    { versao: '1.3.11', itens: [
+      'O Claude não recusa mais tarefas com seus arquivos dizendo que "não tem permissão": converter para PDF, criar, mover ou instalar uma ferramenta agora ele faz, e só pede o seu "sim" antes de alterar ou apagar o que já existe.',
+    ] },
     { versao: '1.3.10', itens: [
       'WhatsApp: o Claude agora lê todas as conversas e o histórico, mesmo de quem não é cliente cadastrado. Para enviar mensagem, o contato continua precisando estar cadastrado.',
     ] },
