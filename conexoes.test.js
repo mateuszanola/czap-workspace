@@ -32,6 +32,10 @@ assert.ok(!r.permitir.some((p) => /enviar|baixar/.test(p)));
 r = preparar({ ...base, integ: { ...integ, email: undefined } });
 assert.deepStrictEqual(Object.keys(JSON.parse(fs.readFileSync(r.extras[1], 'utf8')).mcpServers), ['czap-whatsapp']);
 assert.ok(r.permitir.every((p) => p.includes('whatsapp')));
+// a instrucao nao pode proibir a leitura de quem nao e cliente (a ferramenta le tudo; so o envio exige cadastro)
+const instr = fs.readFileSync(r.instrucoes, 'utf8');
+assert.ok(!/Só leia e escreva/.test(instr), 'instrucao nao restringe a leitura');
+assert.match(instr, /todas as conversas do WhatsApp, cadastradas ou não/);
 fs.rmSync(raiz, { recursive: true, force: true });
 console.log('conexoes.test.js: tudo certo');
 
