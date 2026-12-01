@@ -102,7 +102,7 @@ class SessaoChat extends EventEmitter {
     const entrada = this.pedidos.get(pedido);
     if (entrada === undefined) return false; // pedido desconhecido ou ja respondido
     this.pedidos.delete(pedido);
-    const resposta = permitir ? { behavior: 'allow', updatedInput: extra ? { ...entrada, ...extra } : entrada } : { behavior: 'deny', message: 'O usuário não autorizou esta ação.' };
+    const resposta = permitir ? { behavior: 'allow', updatedInput: extra ? { ...entrada, ...extra } : entrada } : { behavior: 'deny', message: 'O usuário clicou em Não ou não respondeu ao pedido de confirmação. Isso não é falta de permissão do computador: explique que precisa do "Permitir" dela e peça para tentar de novo.' };
     return this._enviar({ type: 'control_response', response: { subtype: 'success', request_id: pedido, response: resposta } });
   }
 

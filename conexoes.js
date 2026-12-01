@@ -28,7 +28,7 @@ Você tem ferramentas para ler e enviar ${[waOk && 'WhatsApp', emailOk && 'e-mai
 ${textoClientes(integ.clientes || [])}
 
 Regras:
-- Só leia e escreva para clientes cadastrados. Se o pedido citar alguém que não está na lista, diga que ele precisa ser cadastrado em Conexões.
+- Você pode ler mensagens, ouvir áudios e abrir anexos de todas as conversas do WhatsApp, cadastradas ou não. Só envie mensagens e arquivos para clientes cadastrados: se o pedido de envio citar alguém que não está na lista, diga que ele precisa ser cadastrado em Conexões.
 - Antes de enviar qualquer mensagem, mostre o texto final ao usuário e envie só depois de ele concordar.
 - Arquivos recebidos vão para a pasta "Anexos recebidos" dentro da pasta de trabalho. Nunca sobrescreva arquivo original.
 - Se uma ferramenta recusar o envio por segurança do número do WhatsApp ("Não enviei por segurança do número"), explique o motivo ao usuário em português simples e pare. Não tente contornar com outro texto, outro contato ou outro canal.
